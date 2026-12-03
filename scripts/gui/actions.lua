@@ -6,8 +6,10 @@
 --- the export / import window), tile (the tile pickers).
 local common = require("scripts.gui.common")
 local main_window = require("scripts.gui.main_window")
+local names = require("scripts.names")
 local preset_manager = require("scripts.gui.preset_manager")
 local presets = require("scripts.presets")
+local refresh = require("scripts.gui.refresh")
 local string_window = require("scripts.gui.string_window")
 
 local actions = {}
@@ -16,14 +18,6 @@ local actions = {}
 --- @return RailBowSelectionTool
 local function tool_of(player)
     return storage.railbow_tools[player.index]
-end
-
---- Every window showing presets, after they changed.
---- @param player LuaPlayer
-local function refresh(player)
-    main_window.refresh(player)
-    preset_manager.refresh(player)
-    string_window.refresh(player)
 end
 
 --- @param player LuaPlayer
@@ -90,15 +84,21 @@ end
 --- A new, empty preset, selected.
 function actions.preset.new(player)
     local tool = tool_of(player)
-    presets.select(tool, presets.add(tool))
+    local index = presets.add(tool)
+    presets.select(tool, index)
+    names.translate(player, tool.presets[index], { "railbow-preset-name.numbered", index })
     refresh(player)
 end
 
 --- A copy of a preset, selected.
 function actions.preset.copy(player, element)
     local tool = tool_of(player)
+    local source = tool.presets[index_of(player, element)]
     local index = presets.copy(tool, index_of(player, element))
-    if index then presets.select(tool, index) end
+    if index then
+        presets.select(tool, index)
+        names.translate(player, tool.presets[index], { "railbow-preset-name.copy", source.name })
+    end
     refresh(player)
 end
 

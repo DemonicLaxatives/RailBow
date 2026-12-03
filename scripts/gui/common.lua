@@ -52,6 +52,28 @@ function common.shown_tile(name)
     return name and prototypes.tile[name] and name or nil
 end
 
+--- Where the preset manager (column 0) and the export / import window (column 1)
+--- open: side by side, below the configuration window. Centred without it.
+--- @param player LuaPlayer
+--- @param frame LuaGuiElement
+--- @param column integer
+function common.place_below_main(player, frame, column)
+    local main = player.gui.screen[common.MAIN]
+    if not main then
+        frame.force_auto_center()
+        return
+    end
+    local scale = player.display_scale
+    frame.location = {
+        x = main.location.x + column * common.BELOW_MAIN_COLUMN * scale,
+        y = main.location.y + common.BELOW_MAIN_OFFSET * scale,
+    }
+end
+--- The configuration window's height (about), and the preset manager's width
+--- and a gap, at display scale 1.
+common.BELOW_MAIN_OFFSET = 240
+common.BELOW_MAIN_COLUMN = 420
+
 --- A window's title bar: the title, a handle to drag the window by, and a close
 --- button (named `close_name`).
 --- @param frame LuaGuiElement

@@ -8,7 +8,8 @@ Version: 0.0.0
     - The preset picked in the drop-down is the one the selection tool lays and the one shown to edit (there's no separate open preset any more).
     - New, copied and imported presets are selected.
     - The delete button is greyed out for the last preset, instead of a chat message.
-    - Import messages can be translated.
+    - Import messages, and the names given to new and copied presets, can be translated. New presets are named "Preset 2", ... and a new player's first one "Default".
+    - The tile pickers are labelled with their side of the rail and their distance from it.
     - Shift + drag with the selection tool no longer selects anything (it did nothing).
   Features:
     - Rails from other mods, such as Naked Rails, can be selected and get tiles.

@@ -76,7 +76,7 @@ function lib.open(player, mode)
         text = mode == "export" and lib.export_string(player) or "",
     }
     box.style.width = 400
-    box.style.height = 200
+    box.style.height = 120
     box.word_wrap = true
     if mode == "export" then
         box.read_only = true
@@ -98,12 +98,7 @@ function lib.open(player, mode)
     if location then
         frame.location = location
     else
-        local main = player.gui.screen[common.MAIN]
-        if main then
-            frame.location = { x = main.location.x, y = main.location.y + 200 * player.display_scale }
-        else
-            frame.force_auto_center()
-        end
+        common.place_below_main(player, frame, 1)
     end
 end
 

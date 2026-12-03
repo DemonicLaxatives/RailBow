@@ -17,6 +17,7 @@ scripts/pattern.lua     which tile goes where (no game access: unit tested)
 scripts/presets.lua     presets: add, copy, delete, select, move, rename, repair,
                         exchange strings' contents (no game access: unit tested)
 scripts/progress.lua    how far a calculation has got (no game access: unit tested)
+scripts/names.lua       the names RailBow gives presets, from the locale
 scripts/direction.lua   which way trains go over each rail, from the signals
                         (adapted from Train Signal Visualizer, MIT)
 scripts/masks/          per rail type and direction, the tiles at each offset;
@@ -88,9 +89,16 @@ the rails so far); the calculator updates it each tick there's work.
 ## The windows
 
 `scripts/gui/`: the configuration window (`main_window.lua`: the preset bar, the
-tile pickers, the status line), the preset manager (`preset_manager.lua`) and the
-export / import window (`string_window.lua`), opened from the preset bar and
+tile pickers with their sides and distances, the status line), the preset
+manager (`preset_manager.lua`) and the export / import window
+(`string_window.lua`), opened from the preset bar side by side below it, and
 closed with the configuration window (its X, the RailBow button, E or Esc).
+`refresh.lua` redraws whichever of them are open after the presets change.
+
+To look at them: `tests/look.sh` (or the VS Code task "Look at the GUI") opens
+them in the game with a few presets, using the `look` scenario of the test mod,
+and saves a screenshot. The game's window shows for a few seconds (screenshots
+need graphics, which the headless test runs don't have).
 
 Every element that does something has tags `{group = ..., action = ...}` plus
 what the action needs (a preset's `index`, a picker's `offset`). `events.lua`
@@ -106,6 +114,12 @@ The tile pickers: picking sets the tile; a right click clears it; shift + right
 click copies it, shift + left click pastes. The game clears a picker on any
 right click and raises on_gui_elem_changed, before or after the click: a cleared
 picker is set back to the preset's tile, and the click decides.
+
+**Names.** The names RailBow gives presets ("Default", "Preset <n>",
+"<name> - copy") are locale keys (`railbow-preset-name`). A preset's name is a
+plain string (the player edits it, exchange strings carry it), so it gets the
+English name at once (`presets.lua`) and the player's translation when the game
+sends it (`names.lua`, on_string_translated), unless it was renamed meanwhile.
 
 ## Locale
 
@@ -163,7 +177,8 @@ offers hooks that do what the engine does and raise the mod's real handlers:
 `click`, `set_elem`, `set_text`, `set_checked`, `select`, `shortcut`, ...
 
 - `smoke`: a new player's presets, the button, the shortcut and custom input.
-- `gui`: the window, the preset bar (switch, new, rename, copy, delete), the tile
+- `gui`: the window, the preset bar (switch, new, rename, copy, delete; names
+  translated, a rename before the translation kept), the tile
   pickers (copy and paste, the game's own clearing in either order), export and
   import (and a 1.2.5 string), the preset manager, the status line and loading
   bar, closing.

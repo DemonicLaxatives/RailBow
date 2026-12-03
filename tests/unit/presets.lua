@@ -18,21 +18,21 @@ local function names(tool)
     return table.concat(out, " ")
 end
 
--- A new player: one empty preset, "default", selected.
+-- A new player: one empty preset, "Default", selected.
 do
     local tool = presets.new_tool()
     h.equal(#tool.presets, 1, "new tool: one preset")
-    h.equal(tool.presets[1].name, "default", "new tool: named default")
+    h.equal(tool.presets[1].name, "Default", "new tool: named Default")
     h.equal(h.count(tool.presets[1].tiles), 0, "new tool: no tiles")
     h.equal(tool.selected_preset, 1, "new tool: the first selected")
     h.equal(tool.presets[1].mode, "vote", "mode vote")
 end
 
--- Adding: at the end, "preset_<n>" unless named.
+-- Adding: at the end, "Preset <n>" unless named.
 do
     local tool = presets.new_tool()
     h.equal(presets.add(tool), 2, "add: index 2")
-    h.equal(tool.presets[2].name, "preset_2", "add: default name")
+    h.equal(tool.presets[2].name, "Preset 2", "add: default name")
     h.equal(h.count(tool.presets[2].tiles), 0, "add: empty")
     h.equal(presets.add(tool, { [3] = "concrete" }, "mine"), 3, "add named: index 3")
     h.equal(tool.presets[3].name, "mine", "add named: the name")

@@ -14,15 +14,17 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - GUI refinements
   - make it look just generally nicer
-  - move all the text a player sees into locale, like it should be. (The chat
-    messages are; the names RailBow gives presets, "default", "preset_N" and
-    "<name> - copy", are still English in scripts/presets.lua.)
 - more tile weighting methods.
 - cost based jobs
 - bezerio style preset import/export workflow
 - tile builds go into the undo/redo bucket as a single item per job
 - clean up python_scripts, transfer the work to a .py file, rather than keep a bulky .ipynb around
 - improve the mod description
+- null-tile prototype, our own tile handled differently, used to mark existing tiles for deconstruction if it's chosen.
+- automatic cover selection (landfill/foundation/ice) see bezerio for how to determine it, add player settings for player set cover prefrence order
+  - keep the current selection as normal behaviour
+  - shift + select force build equivalent
+  - ctrl + shift + select super force build equivalent (evaluate whether we even need it for tile building)
 
 ## Later
 

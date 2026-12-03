@@ -85,7 +85,7 @@ local function fill_list(pane, player, renaming)
             { group = "preset", action = "copy", index = i })
         row_button(grid, "preset_manager_delete_" .. i, "utility/trash",
             { #list > 1 and "tooltips.railbow-delete-preset" or "tooltips.railbow-delete-last-preset" },
-            { group = "preset", action = "delete", index = i }, { enabled = #list > 1, style = "tool_button_red" })
+            { group = "preset", action = "delete", index = i }, { enabled = #list > 1 })
     end
 end
 
@@ -129,13 +129,7 @@ function lib.open(player)
     common.tool_button(bottom, { name = "preset_manager_new", sprite = "utility/add", tooltip = { "tooltips.railbow-add-preset" },
         tags = { group = "preset", action = "new" } })
 
-    -- (beside the configuration window, below its title bar)
-    local main = player.gui.screen[common.MAIN]
-    if main then
-        frame.location = { x = main.location.x, y = main.location.y + 200 * player.display_scale }
-    else
-        frame.force_auto_center()
-    end
+    common.place_below_main(player, frame, 0)
     lib.refresh(player)
 end
 

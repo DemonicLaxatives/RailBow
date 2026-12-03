@@ -88,6 +88,18 @@
             "problemMatcher": []
         },
         {
+            "label": "Look at the GUI (screenshot)",
+            "options": {
+                "statusbar": {
+                    "label": "$(device-camera) Look",
+                    "detail": "Opens RailBow's windows in the game and saves a screenshot (look.png)"
+                }
+            },
+            "type": "shell",
+            "command": "tests/look.sh look.png && code look.png",
+            "problemMatcher": []
+        },
+        {
             "label": "Test: lint (type check, locale keys)",
             "options": {
                 "statusbar": {

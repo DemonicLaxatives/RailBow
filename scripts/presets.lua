@@ -28,6 +28,16 @@ end
 presets.MIN_OFFSET = -10
 presets.MAX_OFFSET = 10
 
+--- The names RailBow gives presets, in English: the game translates them
+--- afterwards (scripts/names.lua, the locale's railbow-preset-name).
+presets.DEFAULT_NAME = "Default"
+--- @param n integer
+--- @return string
+function presets.numbered_name(n) return "Preset " .. n end
+--- @param name string
+--- @return string
+function presets.copy_name(name) return name .. " - copy" end
+
 local function copy_tiles(tiles)
     local out = {}
     for d, name in pairs(tiles or {}) do out[d] = name end
@@ -42,13 +52,13 @@ function presets.new(name, tiles, mode)
     return { name = name, tiles = tiles or {}, mode = valid_mode(mode) }
 end
 
---- A new player's tool: one empty preset, "default", selected.
+--- A new player's tool: one empty preset, "Default", selected.
 --- @return RailBowSelectionTool
 function presets.new_tool()
-    return { presets = { presets.new("default") }, selected_preset = 1, copied_tile = nil }
+    return { presets = { presets.new(presets.DEFAULT_NAME) }, selected_preset = 1, copied_tile = nil }
 end
 
---- Adds a preset at the end of the list (named "preset_<n>" without a name).
+--- Adds a preset at the end of the list (named "Preset <n>" without a name).
 --- @param tool RailBowSelectionTool
 --- @param tiles table<integer, string>|nil
 --- @param name string|nil
@@ -56,7 +66,7 @@ end
 --- @return integer  # its index
 function presets.add(tool, tiles, name, mode)
     local index = #tool.presets + 1
-    tool.presets[index] = presets.new(name or ("preset_" .. index), tiles, mode)
+    tool.presets[index] = presets.new(name or presets.numbered_name(index), tiles, mode)
     return index
 end
 
@@ -67,7 +77,7 @@ end
 function presets.copy(tool, index)
     local preset = tool.presets[index]
     if not preset then return nil end
-    return presets.add(tool, copy_tiles(preset.tiles), preset.name .. " - copy", preset.mode)
+    return presets.add(tool, copy_tiles(preset.tiles), presets.copy_name(preset.name), preset.mode)
 end
 
 --- Deletes a preset, unless it's the last one. The selected preset stays
@@ -142,12 +152,12 @@ end
 --- @param tool RailBowSelectionTool
 function presets.repair(tool)
     if type(tool.presets) ~= "table" or #tool.presets == 0 then
-        tool.presets = { presets.new("default") }
+        tool.presets = { presets.new(presets.DEFAULT_NAME) }
         tool.selected_preset = 1
     end
-    for _, preset in ipairs(tool.presets) do
+    for i, preset in ipairs(tool.presets) do
         if type(preset.tiles) ~= "table" then preset.tiles = {} end
-        if type(preset.name) ~= "string" then preset.name = "preset" end
+        if type(preset.name) ~= "string" then preset.name = presets.numbered_name(i) end
         preset.mode = valid_mode(preset.mode)
     end
     if not tool.presets[tool.selected_preset] then tool.selected_preset = 1 end

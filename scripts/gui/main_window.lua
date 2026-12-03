@@ -85,7 +85,8 @@ local function fill_bar(bar, player, renaming)
         auto_toggle = true, toggled = screen[common.MANAGER] ~= nil, tags = { group = "preset", action = "toggle_manager" } })
 end
 
---- The pickers: one per offset, the arrow (the rail) in the middle.
+--- The pickers: one per offset, the arrow (the rail) in the middle; below
+--- them, each one's distance from the rail.
 --- @param grid LuaGuiElement
 --- @param player LuaPlayer
 local function fill_tiles(grid, player)
@@ -94,12 +95,13 @@ local function fill_tiles(grid, player)
     local tiles = preset and preset.tiles or {}
     for d = presets.MIN_OFFSET, presets.MAX_OFFSET do
         if d == 0 then
+            -- (a button that does nothing, so it shows bright and has a tooltip)
             grid.add {
                 type = "sprite-button",
                 name = "tile_arrow",
                 sprite = "utility/indication_arrow",
+                style = "slot_button",
                 tooltip = { "tooltips.railbow-gui-arrow" },
-                enabled = false,
             }
         else
             grid.add {
@@ -112,6 +114,11 @@ local function fill_tiles(grid, player)
                 tags = { group = "tile", action = "set", click = "click", offset = d },
             }
         end
+    end
+    for d = presets.MIN_OFFSET, presets.MAX_OFFSET do
+        local label = grid.add { type = "label", caption = d ~= 0 and tostring(math.abs(d)) or "", style = "count_label" }
+        label.style.width = 40
+        label.style.horizontal_align = "center"
     end
 end
 
@@ -161,8 +168,13 @@ function lib.open(player, location)
     local bar = content.add { type = "flow", name = "preset_bar", direction = "horizontal" }
     bar.style.vertical_align = "center"
     bar.style.horizontal_spacing = 4
+    local sides = content.add { type = "flow", name = "side_labels", direction = "horizontal" }
+    sides.add { type = "label", caption = { "captions.railbow-left-side" }, style = "caption_label" }
+    sides.add { type = "empty-widget" }.style.horizontally_stretchable = true
+    sides.add { type = "label", caption = { "captions.railbow-right-side" }, style = "caption_label" }
     local grid = content.add { type = "table", name = "tile_table", column_count = presets.MAX_OFFSET - presets.MIN_OFFSET + 1 }
     grid.style.horizontal_spacing = 2
+    grid.style.vertical_spacing = 0
     status.add(content)
 
     fill_bar(bar, player, false)

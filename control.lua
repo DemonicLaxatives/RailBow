@@ -1,6 +1,7 @@
 local handler = require("__core__.lualib.event_handler")
 local mod_gui = require("mod-gui")
 local gui_events = require("scripts.gui.events")
+local names = require("scripts.names")
 local presets = require("scripts.presets")
 local status = require("scripts.gui.status")
 
@@ -14,7 +15,9 @@ local function initialize_player(player)
     if tool then
         presets.repair(tool)
     else
-        storage.railbow_tools[player.index] = presets.new_tool()
+        tool = presets.new_tool()
+        storage.railbow_tools[player.index] = tool
+        names.translate(player, tool.presets[1], { "railbow-preset-name.default" })
     end
 end
 
@@ -104,6 +107,7 @@ handler.add_libraries({
     require("scripts.shortcut"),
     require("scripts.selection"),
     gui_events,
+    names,
     require("scripts.calculator"),
     require("scripts.dev"),
 })
