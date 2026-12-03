@@ -100,30 +100,63 @@ do
     h.equal(laid["3,0"], "t3", "between two rails: the other one nearer")
 end
 
--- The vote: the offset with the most weight; nothing (0) when there's none.
-h.equal(pattern.vote({ [2] = 0.1, [-3] = 0.5, [4] = 0.2 }), -3, "the heaviest offset wins")
-h.equal(pattern.vote({}), 0, "no votes: offset 0")
-h.equal(pattern.vote({ [1] = 0 }), 0, "only zero weights: offset 0")
+-- Choosing a tile's offset (pattern.choose), by mode.
+local function w(d) return 1 / math.abs(d) ^ 6 end
+h.equal(pattern.choose({}), 0, "no votes: offset 0")
+h.equal(pattern.choose({ [1] = 0 }), 0, "only zero weights: offset 0")
+-- nearest: the heaviest band, on its side
+h.equal(pattern.choose({ [2] = w(2), [-3] = w(3), [4] = w(4) }), 2, "nearest: the nearest band")
+h.equal(pattern.choose({ [-2] = w(2), [5] = w(5) }), -2, "nearest: on its side")
+h.equal(pattern.choose({ [3] = w(3), [-3] = w(3) }), 3, "nearest: a tie between sides goes to the right")
+h.equal(pattern.choose({ [3] = w(3) / 2, [-3] = w(3) }), -3, "nearest: the heavier side of the band")
+h.equal(pattern.choose({ [2] = 1, [3] = 1 }), 2, "nearest: a tie between bands goes to the nearer")
+h.equal(pattern.choose({ [2] = 0.5, [-2] = 0.5, [3] = 0.9 }), 2, "nearest: a band's weight is both sides'")
+-- left / right: the preferred side over the other, where it reaches
+h.equal(pattern.choose({ [1] = w(1), [-5] = w(5) }, "left"), -5, "left: a left vote wins, near rail or not")
+h.equal(pattern.choose({ [1] = w(1), [-5] = w(5), [-3] = w(3) }, "left"), -3, "left: the nearest left band")
+h.equal(pattern.choose({ [1] = w(1), [2] = w(2) }, "left"), 1, "left: no left vote: nearest")
+h.equal(pattern.choose({ [1] = w(1), [-5] = w(5) }, "left", { left = 4, right = 10 }), 1, "left: beyond the preset's reach: nearest")
+h.equal(pattern.choose({ [-1] = w(1), [5] = w(5) }, "right"), 5, "right: a right vote wins")
+h.equal(pattern.choose({ [-1] = w(1), [5] = w(5) }, "right", { left = 10, right = 3 }), -1, "right: beyond the reach: nearest")
+h.equal(pattern.choose({ [-1] = w(1), [5] = w(5) }, "bogus"), -1, "an unknown mode: nearest")
 
--- The other ways to choose an offset (preset modes; only "vote" in the game so far).
-h.equal(pattern.average({ [2] = 1, [4] = 1 }), 3, "average: the weighted mean")
-h.equal(pattern.average({ [2] = 3, [4] = 1 }), 3, "average: 2.5 rounds away from 0")
-h.equal(pattern.average({ [-2] = 1, [-3] = 1 }), -3, "average: -2.5 rounds away from 0")
-h.equal(pattern.average({ [-1] = 1, [1] = 1 }), 1, "average: 0 becomes 1")
-h.equal(pattern.average({}), 0, "average of nothing: 0")
-h.equal(pattern.nearest({ [5] = 9, [-2] = 0.1, [3] = 1 }), -2, "nearest: the smallest |d|")
-h.equal(pattern.nearest({ [-2] = 1, [2] = 1 }), 2, "nearest: a tie goes to the positive side")
-h.equal(pattern.nearest({ [1] = 0, [4] = 1 }), 4, "nearest: offsets without weight don't count")
-h.equal(pattern.nearest({}), 0, "nearest of nothing: 0")
-h.check(pattern.METHODS.vote == pattern.vote and pattern.METHODS.average and pattern.METHODS.nearest, "the methods by mode")
+-- A preset's reach: its outermost tile on each side.
 do
-    -- A cell with votes for +1 (heavy) and +4 (light): vote and nearest pick +1.
-    local acc = { map = { [0] = { [0] = { [1] = 1, [4] = 0.5 } } }, cells = { { 0, 0 } } }
-    local tiles = { [1] = "a", [2] = "b", [4] = "d" }
-    h.equal(pattern.pick(acc, tiles, 1, 1)[1].name, "a", "pick: vote by default")
-    h.equal(pattern.pick(acc, tiles, 1, 1, "average")[1].name, "b", "pick: average (2)")
-    h.equal(pattern.pick(acc, tiles, 1, 1, "nearest")[1].name, "a", "pick: nearest")
-    h.equal(pattern.pick(acc, tiles, 1, 1, "unknown")[1].name, "a", "pick: an unknown mode votes")
+    local r = pattern.reach({ [-3] = "x", [-1] = "x", [1] = "x", [8] = "x" })
+    h.equal(r.left, 3, "reach: left")
+    h.equal(r.right, 8, "reach: right")
+    h.equal(pattern.reach({}).left, 0, "reach: none")
+end
+
+-- Modes: the known ones; anything else (1.2.x's "vote", "average") is nearest.
+h.equal(pattern.valid_mode("left"), "left", "valid_mode: left")
+h.equal(pattern.valid_mode("right"), "right", "valid_mode: right")
+h.equal(pattern.valid_mode("vote"), "nearest", "valid_mode: 1.2's vote -> nearest")
+h.equal(pattern.valid_mode(nil), "nearest", "valid_mode: none -> nearest")
+h.equal(#pattern.MODES, 3, "three modes")
+
+-- Two one-way rails side by side, 6 apart, both driven along their direction
+-- (+ offsets west, as above): A's left side (east of it) meets B's right side
+-- (west of B). nearest splits the gap; left fills it with A's left bands, right
+-- with B's right bands.
+do
+    local tiles = {}
+    for d = 1, 10 do tiles[d], tiles[-d] = "r" .. d, "l" .. d end
+    local function row(mode)
+        local acc = pattern.new()
+        pattern.add_rail(acc, "straight-rail", NORTH, 0, 0, D.normal)
+        pattern.add_rail(acc, "straight-rail", NORTH, 6, 0, D.normal)
+        local laid = {}
+        for _, t in ipairs(pattern.pick(acc, tiles, 1, #acc.cells, mode)) do
+            if t.position.y == 0 then laid[t.position.x] = t.name end
+        end
+        local out = {}
+        for x = 1, 4 do out[#out + 1] = laid[x] end
+        return table.concat(out, " ")
+    end
+    h.equal(row("nearest"), "l2 l3 r3 r2", "nearest: the gap split")
+    h.equal(row("left"), "l2 l3 l4 l5", "left: A's left bands fill the gap")
+    h.equal(row("right"), "r5 r4 r3 r2", "right: B's right bands fill the gap")
 end
 
 -- Picking a range of cells: clipped to the cells there are.

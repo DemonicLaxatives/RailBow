@@ -67,12 +67,28 @@ drive direction: the sides stay put through a ramp (game test: tracks).
 **The pattern** (`pattern.lua`). Each rail adds votes: for each offset, the tiles
 its mask covers, weighted 1/|d|⁶ (half for an overlap tile). Each tile takes the
 offset with the most weight and the preset's tile for it; none if the preset has
-none there, so a band ends where the preset's tiles end, and between two rails
-the nearer one wins. That is the mode `vote`, the only one the window offers for
-now. `pattern.METHODS` has two more, kept for more weighting methods (ROADMAP):
-`average` (the weighted mean offset, rounded) and `nearest` (the smallest |d|
-with any weight). The preset's mode goes with it into exchange strings and the
-calculation; an unknown one becomes `vote`.
+none there, so a band ends where the preset's tiles end. The weights are summed
+per band (|d|, both sides together), so a rail's own band beats a farther rail's.
+
+Where one rail's left side meets another's right (one-way tracks side by side,
+crossings, junctions) the preset's mode decides, `pattern.MODES` ("Where sides
+meet" in the window):
+
+- `nearest`: the heaviest band, its heavier side. Ties go to the nearer band,
+  then to the right side, so a tile never depends on the order rails were added.
+- `left` / `right`: that side is laid over the other. Where the side has weight
+  within the preset's reach on it (`pattern.reach`: the outermost offset with a
+  tile), the tile takes that side's heaviest band; elsewhere `nearest`. Crossings
+  come out as a T (one track's bands carried straight through) instead of a
+  diagonal seam, and the gap between one-way tracks gets one side's bands.
+
+The preset's mode goes with it into exchange strings, copies and the
+calculation; an unknown one (1.2.5's `vote`, `average`) becomes `nearest`.
+
+To compare the modes on real track: `tests/methods.sh` lays parallel tracks, a
+crossing, a diagonal crossing and a junction, each both ways and one way, with
+each mode, headless (the `methods` scenario), writes each as a text map and draws
+them side by side (`tests/draw_maps.py`) in `tests/look-output/methods.png`.
 
 **The queue** (`calculator.lua`). Only the first calculation is worked on, one
 step a tick: first its rails' votes, "Rail calculations per tick" at a time, then
@@ -89,7 +105,8 @@ the rails so far); the calculator updates it each tick there's work.
 ## The windows
 
 `scripts/gui/`: the configuration window (`main_window.lua`: the preset bar, the
-tile pickers with their sides and distances, the status line), the preset
+tile pickers with their sides and distances, where sides meet, the status
+line), the preset
 manager (`preset_manager.lua`) and the export / import window
 (`string_window.lua`), opened from the preset bar side by side below it, and
 closed with the configuration window (its X, the RailBow button, E or Esc).
@@ -163,8 +180,8 @@ The VS Code tasks (Terminal > Run Task, or the status bar) run each of these.
   own on its side, farther out as |d| grows, each direction the previous one
   turned 90 degrees; the elevated types share the ground masks.
 - `pattern`: the sides per drive direction, gaps in the preset, continuous bands
-  along a line, the nearer rail winning, the three methods (vote, average,
-  nearest), picking a range of tiles by mode.
+  along a line, the nearer rail winning, the modes (ties, each side first, the
+  preset's reach, one-way tracks side by side), picking a range of tiles by mode.
 - `presets`: a new player's tool, add, copy, delete, select, move (and what
   stays selected), rename, repair, usable tiles, exchange string contents
   (1.2.5's included), the mode kept through all of these.
@@ -179,8 +196,8 @@ offers hooks that do what the engine does and raise the mod's real handlers:
 - `smoke`: a new player's presets, the button, the shortcut and custom input.
 - `gui`: the window, the preset bar (switch, new, rename, copy, delete; names
   translated, a rename before the translation kept), the tile
-  pickers (copy and paste, the game's own clearing in either order), export and
-  import (and a 1.2.5 string), the preset manager, the status line and loading
+  pickers (copy and paste, the game's own clearing in either order), the mode
+  drop-down, export and import (and a 1.2.5 string), the preset manager, the status line and loading
   bar, closing.
 - `build`: the sides by signal direction (chain signals too), gaps, ghosts or
   instant (cheat mode, the setting, the editor), empty presets, removed tiles,

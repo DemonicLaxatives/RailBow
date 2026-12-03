@@ -9,8 +9,10 @@
 --- Element names: preset_dropdown (or preset_name while renaming), preset_new,
 --- preset_rename, preset_copy, preset_delete, preset_export, preset_import,
 --- preset_manager_button; tile_table with tile_selector_<offset> (-10..10, not 0)
---- and tile_arrow; status_label, status_bar; railbow_window_close.
+--- and tile_arrow; preset_mode (where sides meet: pattern.MODES); status_label,
+--- status_bar; railbow_window_close.
 local common = require("scripts.gui.common")
+local pattern = require("scripts.pattern")
 local presets = require("scripts.presets")
 local status = require("scripts.gui.status")
 
@@ -122,7 +124,18 @@ local function fill_tiles(grid, player)
     end
 end
 
---- The preset bar and the tile pickers again (after the presets changed).
+--- The mode drop-down shows the selected preset's.
+--- @param dropdown LuaGuiElement
+--- @param player LuaPlayer
+local function show_mode(dropdown, player)
+    local preset = presets.selected(tool_of(player))
+    local mode = pattern.valid_mode(preset and preset.mode)
+    for i, m in ipairs(pattern.MODES) do
+        if m == mode then dropdown.selected_index = i end
+    end
+end
+
+--- The preset bar, the tile pickers and the mode again (after the presets changed).
 --- @param player LuaPlayer
 function lib.refresh(player)
     local frame = lib.get(player)
@@ -131,6 +144,8 @@ function lib.refresh(player)
     if bar then fill_bar(bar, player, frame.tags.renaming == true) end
     local grid = common.find_in(frame, "tile_table")
     if grid then fill_tiles(grid, player) end
+    local dropdown = common.find_in(frame, "preset_mode")
+    if dropdown then show_mode(dropdown, player) end
 end
 
 --- Just the tile pickers again (also closes a picker's popup).
@@ -175,6 +190,20 @@ function lib.open(player, location)
     local grid = content.add { type = "table", name = "tile_table", column_count = presets.MAX_OFFSET - presets.MIN_OFFSET + 1 }
     grid.style.horizontal_spacing = 2
     grid.style.vertical_spacing = 0
+    local mode_line = content.add { type = "flow", name = "mode_line", direction = "horizontal" }
+    mode_line.style.vertical_align = "center"
+    mode_line.style.horizontal_spacing = 8
+    mode_line.add { type = "label", caption = { "captions.railbow-mode" }, tooltip = { "tooltips.railbow-mode" } }
+    local items = {}
+    for i, m in ipairs(pattern.MODES) do items[i] = { "railbow-mode." .. m } end
+    local dropdown = mode_line.add {
+        type = "drop-down",
+        name = "preset_mode",
+        items = items,
+        tooltip = { "tooltips.railbow-mode" },
+        tags = { group = "preset", action = "set_mode" },
+    }
+    show_mode(dropdown, player)
     status.add(content)
 
     fill_bar(bar, player, false)

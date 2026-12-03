@@ -8,7 +8,7 @@
 --- @class RailBowPreset
 --- @field name string
 --- @field tiles table<integer, string>  # tile name by offset (-10..10, not 0); gaps allowed
---- @field mode string                  # how a tile's offset is chosen: a key of pattern.METHODS ("vote")
+--- @field mode string                  # where sides meet: a pattern.MODES ("nearest", "left", "right")
 
 --- @class RailBowSelectionTool
 --- @field presets RailBowPreset[]
@@ -20,10 +20,7 @@ local pattern = require("scripts.pattern")
 
 local presets = {}
 
---- A known mode, else "vote".
-local function valid_mode(mode)
-    return pattern.METHODS[mode] and mode or "vote"
-end
+local valid_mode = pattern.valid_mode
 
 presets.MIN_OFFSET = -10
 presets.MAX_OFFSET = 10
@@ -46,7 +43,7 @@ end
 
 --- @param name string
 --- @param tiles table<integer, string>|nil
---- @param mode string|nil  # "vote" unless given
+--- @param mode string|nil  # "nearest" unless given
 --- @return RailBowPreset
 function presets.new(name, tiles, mode)
     return { name = name, tiles = tiles or {}, mode = valid_mode(mode) }

@@ -7,6 +7,7 @@
 local common = require("scripts.gui.common")
 local main_window = require("scripts.gui.main_window")
 local names = require("scripts.names")
+local pattern = require("scripts.pattern")
 local preset_manager = require("scripts.gui.preset_manager")
 local presets = require("scripts.presets")
 local refresh = require("scripts.gui.refresh")
@@ -111,6 +112,15 @@ function actions.preset.delete(player, element)
         preset_manager.set_renaming(player, nil)
         refresh(player)
     end
+end
+
+--- The mode drop-down: where sides meet, for the selected preset.
+function actions.preset.set_mode(player, element)
+    local preset = presets.selected(tool_of(player))
+    local mode = pattern.MODES[element.selected_index]
+    if preset and mode then preset.mode = mode end
+    -- (the export string carries the mode)
+    string_window.refresh(player)
 end
 
 --- The manager's arrows: move a preset up or down.

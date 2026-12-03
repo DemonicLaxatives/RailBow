@@ -25,7 +25,7 @@ do
     h.equal(tool.presets[1].name, "Default", "new tool: named Default")
     h.equal(h.count(tool.presets[1].tiles), 0, "new tool: no tiles")
     h.equal(tool.selected_preset, 1, "new tool: the first selected")
-    h.equal(tool.presets[1].mode, "vote", "mode vote")
+    h.equal(tool.presets[1].mode, "nearest", "mode nearest")
 end
 
 -- Adding: at the end, "Preset <n>" unless named.
@@ -121,22 +121,22 @@ do
     h.equal(tool.presets[2].name, "Rainbow road", "unchanged")
 end
 
--- Modes: kept through copies, exports and imports; unknown ones become "vote".
+-- Modes: kept through copies, exports and imports; unknown ones (1.2's "vote") become "nearest".
 do
-    h.equal(presets.new("a", {}, "nearest").mode, "nearest", "new: a known mode")
-    h.equal(presets.new("a", {}, "bogus").mode, "vote", "new: an unknown mode -> vote")
+    h.equal(presets.new("a", {}, "left").mode, "left", "new: a known mode")
+    h.equal(presets.new("a", {}, "vote").mode, "nearest", "new: 1.2's vote -> nearest")
     local tool = presets.new_tool()
-    tool.presets[1].mode = "average"
-    h.equal(tool.presets[presets.copy(tool, 1)].mode, "average", "copy keeps the mode")
-    h.equal(presets.to_exchange(tool.presets[1]).mode, "average", "export keeps the mode")
-    h.equal(presets.from_exchange({ name = "x", tiles = {}, mode = "average" }, exists).mode, "average", "import keeps the mode")
-    h.equal(presets.from_exchange({ name = "x", tiles = {} }, exists).mode, "vote", "import without a mode: vote")
+    tool.presets[1].mode = "right"
+    h.equal(tool.presets[presets.copy(tool, 1)].mode, "right", "copy keeps the mode")
+    h.equal(presets.to_exchange(tool.presets[1]).mode, "right", "export keeps the mode")
+    h.equal(presets.from_exchange({ name = "x", tiles = {}, mode = "left" }, exists).mode, "left", "import keeps the mode")
+    h.equal(presets.from_exchange({ name = "x", tiles = {} }, exists).mode, "nearest", "import without a mode: nearest")
     tool.presets[1].mode = "bogus"
     presets.repair(tool)
-    h.equal(tool.presets[1].mode, "vote", "repair: an unknown mode -> vote")
-    tool.presets[1].mode = "nearest"
+    h.equal(tool.presets[1].mode, "nearest", "repair: an unknown mode -> nearest")
+    tool.presets[1].mode = "left"
     presets.repair(tool)
-    h.equal(tool.presets[1].mode, "nearest", "repair: a known mode stays")
+    h.equal(tool.presets[1].mode, "left", "repair: a known mode stays")
 end
 
 -- Repairing a tool from an older version or a broken save.
@@ -152,7 +152,7 @@ do
     tool.presets[2].mode = nil
     presets.repair(tool)
     h.equal(type(tool.presets[2].tiles), "table", "repair: tiles -> {}")
-    h.equal(tool.presets[2].mode, "vote", "repair: mode")
+    h.equal(tool.presets[2].mode, "nearest", "repair: mode")
     h.equal(tool.selected_preset, 2, "repair: a valid selection stays")
     h.equal(tool.opened_preset, nil, "repair: 1.2's open preset dropped (a valid one too)")
 end
@@ -195,7 +195,7 @@ do
     -- (up to 1.2.5 every imported tile became "invalid")
     for d, name in pairs(preset.tiles) do h.equal(back.tiles[d], name, "import: the tile at " .. d) end
     h.equal(h.count(back.tiles), 4, "import: 4 tiles")
-    h.equal(back.mode, "vote", "import: mode")
+    h.equal(back.mode, "nearest", "import: mode")
 
     local arr = presets.from_exchange({ name = "a", tiles = { "concrete", "stone-path" } }, exists)
     h.equal(arr.tiles[1], "concrete", "import of an array: +1")

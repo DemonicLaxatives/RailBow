@@ -92,11 +92,11 @@
             "options": {
                 "statusbar": {
                     "label": "$(device-camera) Look",
-                    "detail": "Opens RailBow's windows in the game and saves a screenshot (look.png)"
+                    "detail": "Opens RailBow's windows in the game and saves a screenshot (tests/look-output/)"
                 }
             },
             "type": "shell",
-            "command": "tests/look.sh look.png && code look.png",
+            "command": "tests/look.sh look && code tests/look-output/railbow-look.png",
             "problemMatcher": []
         },
         {

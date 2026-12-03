@@ -49,7 +49,8 @@ tests/run.sh <scenario> [mods]   # one game scenario headless (smoke, gui, build
                                  # tracks needs elevated-rails)
 tests/run_all.sh                 # everything: unit tests, every scenario (some also
                                  # with the DLC), the save migration test
-tests/look.sh [out.png]          # not a test: RailBow's windows in the game, as a screenshot
+tests/look.sh                    # not a test: RailBow's windows in the game, as a screenshot
+tests/methods.sh                 # not a test: the modes on the same tracks, drawn side by side
 tests/lint/check.sh              # type check with the Lua language server and the API stubs
 python3 tests/lint/locale_keys.py   # every locale key the code names exists
 uv run pytest tests/lint         # the lint scripts' tests

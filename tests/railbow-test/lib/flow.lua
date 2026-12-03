@@ -51,7 +51,7 @@ end
 --- A preset of the given tiles (by offset) for the player, selected.
 function flow.set_preset(tiles, name)
   local tool = flow.tool()
-  tool.presets = { { name = name or "test", tiles = tiles, mode = "vote" } }
+  tool.presets = { { name = name or "test", tiles = tiles, mode = "nearest" } }
   tool.selected_preset = 1
   dev("set_tool", flow.P, tool)
 end

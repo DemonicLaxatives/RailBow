@@ -11,9 +11,11 @@ Version: 0.0.0
     - Import messages, and the names given to new and copied presets, can be translated. New presets are named "Preset 2", ... and a new player's first one "Default".
     - The tile pickers are labelled with their side of the rail and their distance from it.
     - Shift + drag with the selection tool no longer selects anything (it did nothing).
+    - Where two rails weigh the same on a tile, the nearer band, then the right side, gets it, instead of whichever rail was added first.
   Features:
     - Rails from other mods, such as Naked Rails, can be selected and get tiles.
     - Preset manager window: select, reorder, rename, copy and delete presets.
+    - "Where sides meet" for each preset: where one rail's left side meets another's right (one-way tracks side by side, crossings, junctions), the nearest rail's side, or the left or the right side laid over the other.
     - The configuration window shows how far your selection has got, with a loading bar, or how many selections are ahead of it.
   Bugfixes:
     - Fixed importing a preset: every tile came out empty.

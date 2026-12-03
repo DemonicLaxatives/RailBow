@@ -16,7 +16,7 @@ local signal_types = {
 --- @field force_index integer
 --- @field instant_build boolean          # set the tiles, rather than build tile ghosts
 --- @field tiles table<integer, string>   # the selected preset's (usable) tiles, as they were
---- @field mode string                    # and its mode (pattern.METHODS)
+--- @field mode string                    # and its mode (pattern.MODES)
 --- @field rails LuaEntity[]
 --- @field drive DriveDirection[]         # per rail
 --- @field origin {x: number, y: number}  # the first rail's built position: ghosts are built around it

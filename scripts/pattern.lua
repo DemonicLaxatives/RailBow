@@ -1,7 +1,8 @@
 --- The tile pattern around rails: every rail piece votes, with its mask, for the
---- preset offset each tile around it should get; each tile takes the offset with
---- the most weight, and the preset's tile for that offset (none if the preset has
---- none there, so a band ends where the preset's tiles end).
+--- preset offset each tile around it should get; each tile takes an offset from
+--- its votes (pattern.choose, by the preset's mode), and the preset's tile for it
+--- (none if the preset has none there, so a band ends where the preset's tiles
+--- end).
 ---
 --- Offsets are as the preset has them: negative on the left of the direction of
 --- travel, positive on the right. Where trains may go both ways (no signals to
@@ -90,59 +91,80 @@ function pattern.add_rail(acc, rail_type, direction, x, y, drive)
     return true
 end
 
---- The offset with the most weight (0 when there's none).
+--- How a tile's offset is chosen from the votes it got (a preset's mode):
+---   nearest  the nearest rail's band, on its side
+---   left     where any rail votes for a left offset the preset reaches (up to
+---            its outermost left tile), the nearest of those: the left sides
+---            are laid over the right ones. Where sides meet (one-way tracks side
+---            by side, a crossing), the left side's bands run on up to the other
+---            rail, and the right side's start past the left side's outermost
+---            band: a straight seam
+---   right    the same, the right side over the left
+--- Rails driven both ways have both sides positive: "right" sides to them.
+--- Nearest means most weight: by band (|offset|), both sides together; ties go
+--- to the nearer band, then to the right side, so the result never depends on
+--- the order of the votes.
+pattern.MODES = { "nearest", "left", "right" }
+local known_modes = { nearest = true, left = true, right = true }
+
+--- A mode, or "nearest" for an unknown one (1.2.x presets say "vote").
+--- @param mode any
+--- @return string
+function pattern.valid_mode(mode)
+    return known_modes[mode] and mode or "nearest"
+end
+
+--- The band (|offset|) with the most weight among votes on one side (sign -1 or
+--- 1, bands up to `reach`) or both (sign nil); ties to the nearer band. 0 when
+--- there's none.
 --- @param weights table<integer, number>
+--- @param sign integer|nil
+--- @param reach integer|nil
 --- @return integer
-function pattern.vote(weights)
-    local max, max_d = 0, 0
+local function heaviest_band(weights, sign, reach)
+    local by_band = {}
     for d, w in pairs(weights) do
-        if w > max then
-            max, max_d = w, d
+        if w > 0 and (not sign or ((d < 0) == (sign < 0) and (d < 0 and -d or d) <= reach)) then
+            local k = d < 0 and -d or d
+            by_band[k] = (by_band[k] or 0) + w
         end
     end
-    return max_d
-end
-
-local function round(x)
-    return x >= 0 and math.floor(x + 0.5) or math.ceil(x - 0.5)
-end
-
---- The weighted mean of the offsets, rounded (away from 0 at .5); 1 rather than 0.
---- @param weights table<integer, number>
---- @return integer
-function pattern.average(weights)
-    local total, sum = 0, 0
-    for d, w in pairs(weights) do
-        total = total + w
-        sum = sum + w * d
+    local band, best = 0, 0
+    for k, w in pairs(by_band) do
+        if w > best or (w == best and k < band) then band, best = k, w end
     end
-    if total == 0 then return 0 end
-    local result = round(sum / total)
-    if result == 0 then return 1 end
-    return result
+    return band
 end
 
---- The offset nearest the rail (the smallest |d|) that has any weight.
---- @param weights table<integer, number>
---- @return integer
-function pattern.nearest(weights)
-    local min, min_d = math.huge, 0
-    for d, w in pairs(weights) do
-        if w > 0 and (math.abs(d) < min or (math.abs(d) == min and d > min_d)) then
-            min, min_d = math.abs(d), d
-        end
+--- How far a preset reaches on each side: its outermost tile's |offset| (0: none).
+--- @param tiles table<integer, string>
+--- @return {left: integer, right: integer}
+function pattern.reach(tiles)
+    local out = { left = 0, right = 0 }
+    for d in pairs(tiles) do
+        if d < 0 and -d > out.left then out.left = -d end
+        if d > 0 and d > out.right then out.right = d end
     end
-    return min_d
+    return out
 end
 
---- How a tile's offset is chosen from its votes, by a preset's mode. Only
---- "vote" can be chosen in the game so far.
---- @type table<string, fun(weights: table<integer, number>): integer>
-pattern.METHODS = {
-    vote = pattern.vote,
-    average = pattern.average,
-    nearest = pattern.nearest,
-}
+--- The offset a tile takes from its votes (0 when there's none).
+--- @param weights table<integer, number>  # weight by offset
+--- @param mode string|nil                 # a mode (default "nearest")
+--- @param reach {left: integer, right: integer}|nil  # pattern.reach of the preset (left / right modes; default 10)
+--- @return integer
+function pattern.choose(weights, mode, reach)
+    if mode == "left" then
+        local band = heaviest_band(weights, -1, reach and reach.left or 10)
+        if band > 0 then return -band end
+    elseif mode == "right" then
+        local band = heaviest_band(weights, 1, reach and reach.right or 10)
+        if band > 0 then return band end
+    end
+    local band = heaviest_band(weights, nil)
+    if band == 0 then return 0 end
+    return (weights[-band] or 0) > (weights[band] or 0) and -band or band
+end
 
 --- The tiles for cells first..last (as many as there are, at most): those whose
 --- chosen offset has a tile in the preset.
@@ -150,14 +172,14 @@ pattern.METHODS = {
 --- @param tiles table<integer, string>  # the preset's tiles by offset
 --- @param first integer
 --- @param last integer
---- @param mode string|nil               # a key of METHODS (default "vote")
+--- @param mode string|nil               # a mode (default "nearest")
 --- @return {name: string, position: {x: number, y: number}}[]
 function pattern.pick(acc, tiles, first, last, mode)
-    local method = pattern.METHODS[mode or "vote"] or pattern.vote
+    local reach = pattern.reach(tiles)
     local out = {}
     for i = first, math.min(last, #acc.cells) do
         local cell = acc.cells[i]
-        local name = tiles[method(acc.map[cell[1]][cell[2]])]
+        local name = tiles[pattern.choose(acc.map[cell[1]][cell[2]], mode, reach)]
         if name then
             out[#out + 1] = { name = name, position = { x = cell[1], y = cell[2] } }
         end

@@ -14,7 +14,9 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - GUI refinements
   - make it look just generally nicer
-- more tile weighting methods.
+- tile weighting: the masks are bands of tiles, not distances, so where a branch
+  leaves a track the two rails' bands overlap and borders come out doubled; real
+  distances in the masks (out of python_scripts) would fix it.
 - cost based jobs
 - bezerio style preset import/export workflow
 - tile builds go into the undo/redo bucket as a single item per job
@@ -25,6 +27,10 @@ What's left to do. Done work isn't listed: the git history has it.
   - keep the current selection as normal behaviour
   - shift + select force build equivalent
   - ctrl + shift + select super force build equivalent (evaluate whether we even need it for tile building)
+- memory usage estimates, and map settings to block jobs that would exceed some amount 2GB default
+- built in presets
+  - if https://mods.factorio.com/mod/color-coding is installed add raibows, (will need to mark it as an optional dependacy)
+- swap the sides of a preset, by clicking on the direcion of travel element, flip it upside down
 
 ## Later
 

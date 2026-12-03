@@ -1,7 +1,5 @@
 -- Not a test: opens RailBow's windows with a few presets and takes a screenshot
--- (script-output/railbow-look.png in the run's write folder), to look at the GUI
--- without playing. tests/look.sh runs it in the game's window (screenshots need
--- graphics, which --test-scenario doesn't have) and closes the game afterwards.
+-- (railbow-look.png), to look at the GUI without playing. tests/look.sh runs it.
 local flow = require("__railbow-test__/lib/flow")
 local dev = flow.dev
 local P = flow.P
@@ -29,5 +27,7 @@ script.on_event(defines.events.on_tick, function(e)
   elseif e.tick == 60 then
     game.take_screenshot { player = player, show_gui = true, path = "railbow-look.png", resolution = { 1920, 1080 } }
     game.set_wait_for_screenshots_to_finish()
+  elseif e.tick == 70 then
+    helpers.write_file("look-done", "")
   end
 end)
