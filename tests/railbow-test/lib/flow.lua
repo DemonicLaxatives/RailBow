@@ -52,7 +52,7 @@ end
 function flow.set_preset(tiles, name)
   local tool = flow.tool()
   tool.presets = { { name = name or "test", tiles = tiles, mode = "vote" } }
-  tool.selected_preset, tool.opened_preset = 1, nil
+  tool.selected_preset = 1
   dev("set_tool", flow.P, tool)
 end
 

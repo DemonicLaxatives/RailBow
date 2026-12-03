@@ -4,8 +4,16 @@ Version: 0.0.0
     - Updated for Factorio 2.1.
     - An exchange string that can't be imported leaves the import window open, with the string.
     - Calculations still in progress are dropped when the mod is updated or other mods change.
+    - New configuration window: a preset bar with a drop-down of the presets and buttons to add, rename, copy, delete, export and import them.
+    - The preset picked in the drop-down is the one the selection tool lays and the one shown to edit (there's no separate open preset any more).
+    - New, copied and imported presets are selected.
+    - The delete button is greyed out for the last preset, instead of a chat message.
+    - Import messages can be translated.
+    - Shift + drag with the selection tool no longer selects anything (it did nothing).
   Features:
     - Rails from other mods, such as Naked Rails, can be selected and get tiles.
+    - Preset manager window: select, reorder, rename, copy and delete presets.
+    - The configuration window shows how far your selection has got, with a loading bar, or how many selections are ahead of it.
   Bugfixes:
     - Fixed importing a preset: every tile came out empty.
     - Fixed a crash when the selection held only rail signals, and selections queued after it never being built.

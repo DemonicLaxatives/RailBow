@@ -21,7 +21,7 @@ local function find_named(root, name)
 end
 
 --- An element by name, or by a path of names (each searched under the one
---- before: {"preset_flow_2", "preset_button"}), in the player's screen GUI and
+--- before: {"railbow_string_window", "railbow_string_window_close"}), in the player's screen GUI and
 --- the top-left button bar.
 --- @param player_index integer
 --- @param path string|string[]
@@ -81,6 +81,12 @@ remote.add_interface("railbow-dev", {
     type_text = function(player_index, path, text)
         find(player_index, path).text = text
     end,
+    --- A drop-down's item picked (by index).
+    select_item = function(player_index, path, index)
+        local element = find(player_index, path)
+        element.selected_index = index
+        raise(defines.events.on_gui_selection_state_changed, { player_index = player_index, element = element })
+    end,
     --- A radio button or checkbox clicked.
     set_checked = function(player_index, path, state)
         local element = find(player_index, path)
@@ -105,6 +111,10 @@ remote.add_interface("railbow-dev", {
         if element.type == "textfield" or element.type == "text-box" then props.text = element.text end
         if element.type == "radiobutton" or element.type == "checkbox" then props.state = element.state end
         if element.type == "button" or element.type == "sprite-button" then props.toggled = element.toggled; props.caption = element.caption end
+        if element.type == "label" then props.caption = element.caption; props.style = element.style.name end
+        if element.type == "drop-down" then props.items = element.items; props.selected_index = element.selected_index end
+        if element.type == "progressbar" then props.value = element.value end
+        props.tags = element.tags
         return props
     end,
     --- A selection with an item (the RailBow selection tool unless given) over these entities.

@@ -3,6 +3,7 @@
 local drive_directions = require("scripts.direction")
 local pattern = require("scripts.pattern")
 local presets = require("scripts.presets")
+local status = require("scripts.gui.status")
 
 local signal_types = {
     ["rail-signal"] = true,
@@ -80,6 +81,7 @@ local function set_up_calculation(player, entities)
         next_cell = 1,
     }
     table.insert(storage.railbow_calculation_queue, calculation)
+    status.update(player)
     return calculation
 end
 

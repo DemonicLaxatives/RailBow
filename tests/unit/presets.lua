@@ -5,11 +5,11 @@ local presets = require("scripts.presets")
 local TILES = { ["stone-path"] = true, ["concrete"] = true, ["refined-concrete"] = true }
 local function exists(name) return TILES[name] == true end
 
-local function tool_with(n, selected, opened)
+local function tool_with(n, selected)
     local tool = presets.new_tool()
     for i = 2, n do presets.add(tool, { [1] = "concrete" }, "p" .. i) end
     tool.presets[1].name = "p1"
-    tool.selected_preset, tool.opened_preset = selected or 1, opened
+    tool.selected_preset = selected or 1
     return tool
 end
 local function names(tool)
@@ -18,14 +18,13 @@ local function names(tool)
     return table.concat(out, " ")
 end
 
--- A new player: one empty preset, "default", selected, none open.
+-- A new player: one empty preset, "default", selected.
 do
     local tool = presets.new_tool()
     h.equal(#tool.presets, 1, "new tool: one preset")
     h.equal(tool.presets[1].name, "default", "new tool: named default")
     h.equal(h.count(tool.presets[1].tiles), 0, "new tool: no tiles")
     h.equal(tool.selected_preset, 1, "new tool: the first selected")
-    h.equal(tool.opened_preset, nil, "new tool: none open")
     h.equal(tool.presets[1].mode, "vote", "mode vote")
 end
 
@@ -62,22 +61,21 @@ do
     h.check(not presets.delete(tool, 1), "delete the last: refused")
     h.equal(#tool.presets, 1, "delete the last: still there")
 
-    tool = tool_with(4, 3, 1)
+    tool = tool_with(4, 3)
     h.check(presets.delete(tool, 1), "delete before the selected")
     h.equal(names(tool), "p2 p3 p4", "deleted p1")
     h.equal(tool.selected_preset, 2, "selected p3, now at 2")
-    h.equal(tool.opened_preset, nil, "none open after a delete")
 
-    tool = tool_with(4, 2, 4)
+    tool = tool_with(4, 2)
     presets.delete(tool, 4)
     h.equal(tool.selected_preset, 2, "delete after the selected: unchanged")
 
-    tool = tool_with(4, 3, 3)
+    tool = tool_with(4, 3)
     presets.delete(tool, 3)
     h.equal(names(tool), "p1 p2 p4", "deleted the selected p3")
     h.equal(tool.selected_preset, 2, "the selected deleted: the one before it (p2)")
 
-    tool = tool_with(3, 1, 1)
+    tool = tool_with(3, 1)
     presets.delete(tool, 1)
     h.equal(tool.selected_preset, 1, "the selected first deleted: the (new) first")
     h.equal(tool.presets[1].name, "p2", "the new first")
@@ -87,6 +85,41 @@ end
 
 -- The selected preset.
 h.equal(presets.selected(tool_with(3, 2)).name, "p2", "selected: p2")
+do
+    local tool = tool_with(3, 1)
+    h.check(presets.select(tool, 3), "select 3")
+    h.equal(tool.selected_preset, 3, "selected 3")
+    h.check(not presets.select(tool, 4), "select no preset: refused")
+    h.equal(tool.selected_preset, 3, "still 3")
+end
+
+-- Moving: the selection stays on its preset.
+do
+    local tool = tool_with(4, 2)
+    h.check(presets.move(tool, 2, 1), "move p2 down")
+    h.equal(names(tool), "p1 p3 p2 p4", "p2 down")
+    h.equal(tool.selected_preset, 3, "the selected p2 followed")
+    h.check(presets.move(tool, 4, -1), "move p4 up")
+    h.equal(names(tool), "p1 p3 p4 p2", "p4 up, over the selected p2")
+    h.equal(tool.selected_preset, 4, "p2 moved down by it")
+    h.check(presets.move(tool, 1, 1), "move p1 down")
+    h.equal(tool.selected_preset, 4, "the others: selection unchanged")
+    h.check(not presets.move(tool, 1, -1), "the first up: refused")
+    h.check(not presets.move(tool, 4, 1), "the last down: refused")
+    h.check(not presets.move(tool, 9, 1), "no such preset: refused")
+    h.equal(names(tool), "p3 p1 p4 p2", "refused moves change nothing")
+end
+
+-- Renaming: trimmed, never empty.
+do
+    local tool = tool_with(2)
+    h.check(presets.rename(tool, 2, "  Rainbow road "), "rename")
+    h.equal(tool.presets[2].name, "Rainbow road", "trimmed")
+    h.check(not presets.rename(tool, 2, "   "), "blank: refused")
+    h.check(not presets.rename(tool, 2, nil), "nil: refused")
+    h.check(not presets.rename(tool, 5, "x"), "no such preset: refused")
+    h.equal(tool.presets[2].name, "Rainbow road", "unchanged")
+end
 
 -- Modes: kept through copies, exports and imports; unknown ones become "vote".
 do
@@ -112,18 +145,16 @@ do
     presets.repair(tool)
     h.equal(#tool.presets, 1, "repair: no presets -> one")
     h.equal(tool.selected_preset, 1, "repair: selected out of range -> 1")
-    h.equal(tool.opened_preset, nil, "repair: open out of range -> none")
-    tool = { presets = {}, selected_preset = 1, opened_preset = 1 }
-    presets.repair(tool)
-    h.equal(tool.opened_preset, nil, "repair: a new list has none open (the open one never existed)")
-    tool = tool_with(2, 2, 2)
+    h.equal(tool.opened_preset, nil, "repair: 1.2's open preset dropped")
+    tool = tool_with(2, 2)
+    tool.opened_preset = 2
     tool.presets[2].tiles = nil
     tool.presets[2].mode = nil
     presets.repair(tool)
     h.equal(type(tool.presets[2].tiles), "table", "repair: tiles -> {}")
     h.equal(tool.presets[2].mode, "vote", "repair: mode")
     h.equal(tool.selected_preset, 2, "repair: a valid selection stays")
-    h.equal(tool.opened_preset, 2, "repair: a valid open preset stays")
+    h.equal(tool.opened_preset, nil, "repair: 1.2's open preset dropped (a valid one too)")
 end
 
 -- The tiles a selection can use: existing tiles, at valid offsets.

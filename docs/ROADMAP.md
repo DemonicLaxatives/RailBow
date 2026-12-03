@@ -13,10 +13,10 @@ What's left to do. Done work isn't listed: the git history has it.
 ## Features and work to be done
 
 - GUI refinements
-  - loading bar
-  - Bezerio style preset manager
   - make it look just generally nicer
-  - move all the text a player sees into locale, like it should be.
+  - move all the text a player sees into locale, like it should be. (The chat
+    messages are; the names RailBow gives presets, "default", "preset_N" and
+    "<name> - copy", are still English in scripts/presets.lua.)
 - more tile weighting methods.
 - cost based jobs
 - bezerio style preset import/export workflow
@@ -28,11 +28,6 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - The mod itself: whatever comes out of the work on it. Seen while adding the
   tests, left as they were:
-  - The messages printed to the player (invalid import string, invalid tile,
-    "You can't delete the last preset.") are English text in the code, not
-    locale keys.
-  - The selection tool's alt-select (shift + drag) is set up in the prototype
-    but does nothing.
   - `tooltips.railbow-switch` and `captions.railbow-switch` aren't used.
 - The portal page: a player's guide in `mod-portal/description.md` (it's the
   short text from before for now), screenshots of the current GUI.

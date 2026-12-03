@@ -4,6 +4,7 @@
 --- it sets (instant build) or builds as ghosts as it goes.
 local pattern = require("scripts.pattern")
 local selection = require("scripts.selection")
+local status = require("scripts.gui.status")
 
 --- Tile ghosts for some tiles, by building a blueprint of them around `origin`
 --- (positions relative to it), as the player would.
@@ -81,6 +82,8 @@ local function work()
     if step(calculation) then
         table.remove(queue, 1)
     end
+    -- (the loading bars; with the queue empty, "ready" one last time)
+    status.update_all()
 end
 
 local calculator = {}

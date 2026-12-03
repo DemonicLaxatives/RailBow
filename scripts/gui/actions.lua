@@ -1,0 +1,227 @@
+--- What RailBow's GUI elements do, by their tags: actions[tags.group][action]
+--- (scripts/gui/events.lua routes the events here). Each takes the player, the
+--- element and the event.
+---
+--- Groups: window (open, close), preset (the preset bar, the preset manager and
+--- the export / import window), tile (the tile pickers).
+local common = require("scripts.gui.common")
+local main_window = require("scripts.gui.main_window")
+local preset_manager = require("scripts.gui.preset_manager")
+local presets = require("scripts.presets")
+local string_window = require("scripts.gui.string_window")
+
+local actions = {}
+
+--- @param player LuaPlayer
+--- @return RailBowSelectionTool
+local function tool_of(player)
+    return storage.railbow_tools[player.index]
+end
+
+--- Every window showing presets, after they changed.
+--- @param player LuaPlayer
+local function refresh(player)
+    main_window.refresh(player)
+    preset_manager.refresh(player)
+    string_window.refresh(player)
+end
+
+--- @param player LuaPlayer
+local function close_all(player)
+    preset_manager.close(player)
+    string_window.close(player)
+    local frame = main_window.get(player)
+    if frame then frame.destroy() end
+end
+actions.close_all = close_all
+
+--- @param player LuaPlayer
+local function open(player)
+    main_window.open(player)
+end
+actions.open = open
+
+-- Windows ------------------------------------------------------------------
+
+actions.window = {}
+
+--- The RailBow button: open or close the configuration window.
+function actions.window.toggle(player)
+    if main_window.get(player) then close_all(player) else open(player) end
+end
+
+--- A window's close button: the configuration window takes the others with it.
+function actions.window.close(player, element)
+    local name = element.tags.window
+    if name == common.MAIN then
+        close_all(player)
+    elseif name == common.MANAGER then
+        preset_manager.close(player)
+        main_window.refresh(player)
+    elseif name == common.STRINGS then
+        string_window.close(player)
+        main_window.refresh(player)
+    end
+end
+
+-- Presets ------------------------------------------------------------------
+
+actions.preset = {}
+
+--- The preset index an element acts on: its own (the manager's rows), else the
+--- selected preset (the preset bar).
+--- @return integer
+local function index_of(player, element)
+    return element.tags.index --[[@as integer?]] or tool_of(player).selected_preset
+end
+
+--- The drop-down: select a preset.
+function actions.preset.switch(player, element)
+    presets.select(tool_of(player), element.selected_index)
+    refresh(player)
+end
+
+--- A name in the manager: select that preset.
+function actions.preset.select(player, element)
+    presets.select(tool_of(player), element.tags.index --[[@as integer]])
+    refresh(player)
+end
+
+--- A new, empty preset, selected.
+function actions.preset.new(player)
+    local tool = tool_of(player)
+    presets.select(tool, presets.add(tool))
+    refresh(player)
+end
+
+--- A copy of a preset, selected.
+function actions.preset.copy(player, element)
+    local tool = tool_of(player)
+    local index = presets.copy(tool, index_of(player, element))
+    if index then presets.select(tool, index) end
+    refresh(player)
+end
+
+--- Delete a preset (the button is off for the last one).
+function actions.preset.delete(player, element)
+    local index = index_of(player, element)
+    if presets.delete(tool_of(player), index) then
+        -- (a row being renamed may have moved: stop renaming)
+        main_window.set_renaming(player, false)
+        preset_manager.set_renaming(player, nil)
+        refresh(player)
+    end
+end
+
+--- The manager's arrows: move a preset up or down.
+function actions.preset.move(player, element)
+    local tags = element.tags
+    if presets.move(tool_of(player), tags.index --[[@as integer]], tags.delta --[[@as integer]]) then
+        preset_manager.set_renaming(player, nil)
+        refresh(player)
+    end
+end
+
+--- The rename buttons: a text field in place of the name, or the name again.
+function actions.preset.toggle_rename(player, element)
+    if element.tags.where == "manager" then
+        local frame = preset_manager.get(player)
+        local index = element.tags.index --[[@as integer]]
+        preset_manager.set_renaming(player, (frame and frame.tags.renaming ~= index) and index or nil)
+    else
+        local frame = main_window.get(player)
+        main_window.set_renaming(player, not (frame and frame.tags.renaming))
+    end
+end
+
+--- Enter in a name field: rename (a blank name keeps the old one).
+function actions.preset.rename(player, element)
+    presets.rename(tool_of(player), element.tags.index --[[@as integer]], element.text)
+    if element.tags.where == "manager" then
+        preset_manager.set_renaming(player, nil)
+    else
+        main_window.set_renaming(player, false)
+    end
+    refresh(player)
+end
+
+--- Export / import: open that window, or close it if it's showing already.
+function actions.preset.toggle_strings(player, element)
+    local mode = element.tags.mode --[[@as RailBowStringMode]]
+    local frame = string_window.get(player)
+    if frame and frame.tags.mode == mode then
+        string_window.close(player)
+    else
+        string_window.open(player, mode)
+    end
+    main_window.refresh(player)
+end
+
+--- The import window's button: add the preset in the string, selected, and
+--- close the window; a string that doesn't import stays, with a message.
+function actions.preset.import(player)
+    local frame = string_window.get(player)
+    local box = frame and common.find_in(frame, "import_string")
+    if not box then return end
+    local preset, problem, note = string_window.parse(box.text)
+    if not preset then
+        player.print(problem, { color = { 1, 0.4, 0.4 } })
+        return
+    end
+    if note then player.print(note, { color = { 1, 0.8, 0.4 } }) end
+    local tool = tool_of(player)
+    presets.select(tool, presets.add(tool, preset.tiles, preset.name, preset.mode))
+    string_window.close(player)
+    refresh(player)
+end
+
+--- The preset bar's list button: open or close the preset manager.
+function actions.preset.toggle_manager(player)
+    if preset_manager.get(player) then preset_manager.close(player) else preset_manager.open(player) end
+    main_window.refresh(player)
+end
+
+-- Tile pickers -------------------------------------------------------------
+
+actions.tile = {}
+
+--- A tile picked: the selected preset's tile at that offset. Cleared: the click
+--- below decides (a right click clears the tile, shift + right click copies it;
+--- the game clears the picker on both), so the picker shows the preset again.
+function actions.tile.set(player, element)
+    local preset = presets.selected(tool_of(player))
+    if not preset then return end
+    local offset = element.tags.offset --[[@as integer]]
+    local value = element.elem_value --[[@as string|nil]]
+    if value then
+        preset.tiles[offset] = value
+    else
+        element.elem_value = common.shown_tile(preset.tiles[offset])
+    end
+end
+
+--- Clicks on a picker: right click clears it; shift + right click copies its
+--- tile, shift + left click pastes the copied tile.
+function actions.tile.click(player, element, event)
+    local tool = tool_of(player)
+    local preset = presets.selected(tool)
+    if not preset then return end
+    local offset = element.tags.offset --[[@as integer]]
+    local right = event.button == defines.mouse_button_type.right
+    local left = event.button == defines.mouse_button_type.left
+    if event.shift and right then
+        tool.copied_tile = preset.tiles[offset]
+        element.elem_value = common.shown_tile(preset.tiles[offset])
+    elseif event.shift and left then
+        if tool.copied_tile then
+            preset.tiles[offset] = tool.copied_tile
+            -- (new pickers: the one clicked would open its popup)
+            main_window.refresh_tiles(player)
+        end
+    elseif right then
+        preset.tiles[offset] = nil
+        element.elem_value = nil
+    end
+end
+
+return actions

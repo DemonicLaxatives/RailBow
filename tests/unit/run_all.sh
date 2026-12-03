@@ -4,7 +4,7 @@
 set -uo pipefail
 LUA="${1:-lua5.4}"
 DIR="$(cd "$(dirname "$0")" && pwd)"
-TESTS=(masks pattern presets)
+TESTS=(masks pattern presets progress)
 status=0
 for t in "${TESTS[@]}"; do
   out="$("$LUA" "$DIR/$t.lua" 2>&1)"

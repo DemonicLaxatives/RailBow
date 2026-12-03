@@ -10,7 +10,6 @@ step("a new player has one empty preset, selected", function()
   equal(tool.presets[1].name, "default", "name")
   equal(next(tool.presets[1].tiles), nil, "no tiles")
   equal(tool.selected_preset, 1, "selected")
-  equal(tool.opened_preset, nil, "none open")
 end)
 
 step("the RailBow button is in the top-left button bar", function()

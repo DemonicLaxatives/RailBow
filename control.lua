@@ -1,6 +1,8 @@
 local handler = require("__core__.lualib.event_handler")
 local mod_gui = require("mod-gui")
+local gui_events = require("scripts.gui.events")
 local presets = require("scripts.presets")
+local status = require("scripts.gui.status")
 
 -- storage.railbow_tools: RailBowSelectionTool by player index (scripts/presets.lua)
 -- storage.railbow_calculation_queue: RailBowCalculation[] (scripts/selection.lua)
@@ -16,18 +18,24 @@ local function initialize_player(player)
     end
 end
 
---- The RailBow button in the top-left mod button bar.
+--- The RailBow button in the top-left mod button bar: opens and closes the
+--- configuration window (scripts/gui/). (Up to 1.2.x it had no tags.)
 --- @param player LuaPlayer|nil
 local function create_button(player)
     if not player then return end
     local button_flow = mod_gui.get_button_flow(player)
-    if not button_flow.railbow_button then
+    local tags = { group = "window", action = "toggle" }
+    local button = button_flow.railbow_button
+    if button then
+        button.tags = tags
+    else
         button_flow.add{
             type = "sprite-button",
             name = "railbow_button",
             sprite = "item/railbow-selection-tool",
             tooltip = {"tooltips.railbow-open-gui"},
-            style = mod_gui.button_style
+            style = mod_gui.button_style,
+            tags = tags,
         }
     end
 end
@@ -47,6 +55,7 @@ local function on_player_removed(e)
             table.remove(queue, i)
         end
     end
+    status.update_all()
 end
 
 local function on_init()
@@ -59,8 +68,9 @@ local function on_init()
 end
 
 --- After an update (or any mod change): calculations still queued are dropped
---- (an older version's are in another format; they take moments to redo), and
---- every player's tool is checked.
+--- (an older version's are in another format; they take moments to redo),
+--- every player's tool is checked, and RailBow's windows are closed (what's in
+--- them may have changed).
 local function on_configuration_changed()
     storage.railbow_tools = storage.railbow_tools or {}
     for _, calculation in pairs(storage.railbow_calculation_queue or {}) do
@@ -73,6 +83,7 @@ local function on_configuration_changed()
         presets.repair(tool)
     end
     for _, player in pairs(game.players) do
+        gui_events.close_windows(player)
         initialize_player(player)
         create_button(player)
     end
@@ -92,7 +103,7 @@ handler.add_libraries({
     control,
     require("scripts.shortcut"),
     require("scripts.selection"),
-    require("scripts.gui"),
+    gui_events,
     require("scripts.calculator"),
     require("scripts.dev"),
 })

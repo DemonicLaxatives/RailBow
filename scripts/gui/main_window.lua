@@ -1,0 +1,174 @@
+--- The configuration window (opened by the RailBow button): the preset bar, the
+--- selected preset's tile pickers, and the status line.
+---
+--- Preset bar: a drop-down of the presets (the selected one is what the selection
+--- tool lays, and what the pickers show), then new, rename, copy, delete, export,
+--- import and the preset manager. Renaming swaps the drop-down for a text field
+--- (window tag `renaming`).
+---
+--- Element names: preset_dropdown (or preset_name while renaming), preset_new,
+--- preset_rename, preset_copy, preset_delete, preset_export, preset_import,
+--- preset_manager_button; tile_table with tile_selector_<offset> (-10..10, not 0)
+--- and tile_arrow; status_label, status_bar; railbow_window_close.
+local common = require("scripts.gui.common")
+local presets = require("scripts.presets")
+local status = require("scripts.gui.status")
+
+local lib = {}
+
+lib.NAME = common.MAIN
+
+--- @param player LuaPlayer
+--- @return LuaGuiElement|nil
+function lib.get(player)
+    return player.gui.screen[lib.NAME]
+end
+
+--- @param player LuaPlayer
+--- @return RailBowSelectionTool
+local function tool_of(player)
+    return storage.railbow_tools[player.index]
+end
+
+--- @param bar LuaGuiElement
+--- @param player LuaPlayer
+--- @param renaming boolean
+local function fill_bar(bar, player, renaming)
+    bar.clear()
+    local tool = tool_of(player)
+    local selected = tool.selected_preset
+    if renaming then
+        local field = bar.add {
+            type = "textfield",
+            name = "preset_name",
+            text = tool.presets[selected].name,
+            tooltip = { "tooltips.railbow-preset-name" },
+            tags = { group = "preset", action = "rename", index = selected },
+        }
+        field.style.horizontally_stretchable = true
+        field.style.minimal_width = 0
+        field.focus()
+        field.select_all()
+    else
+        local names = {}
+        for i, preset in ipairs(tool.presets) do names[i] = preset.name end
+        local dropdown = bar.add {
+            type = "drop-down",
+            name = "preset_dropdown",
+            items = names,
+            selected_index = selected,
+            tooltip = { "tooltips.railbow-preset-dropdown" },
+            tags = { group = "preset", action = "switch" },
+        }
+        dropdown.style.horizontally_stretchable = true
+        dropdown.style.minimal_width = 0
+    end
+
+    local screen = player.gui.screen
+    local strings = screen[common.STRINGS]
+    local strings_mode = strings and strings.tags.mode
+    local last = #tool.presets <= 1
+    common.tool_button(bar, { name = "preset_new", sprite = "utility/add", tooltip = { "tooltips.railbow-add-preset" },
+        tags = { group = "preset", action = "new" } })
+    common.tool_button(bar, { name = "preset_rename", sprite = "utility/rename_icon", tooltip = { "tooltips.railbow-rename-preset" },
+        auto_toggle = true, toggled = renaming, tags = { group = "preset", action = "toggle_rename", where = "bar" } })
+    common.tool_button(bar, { name = "preset_copy", sprite = "utility/copy", tooltip = { "tooltips.railbow-copy-preset" },
+        tags = { group = "preset", action = "copy" } })
+    common.tool_button(bar, { name = "preset_delete", sprite = "utility/trash", style = "tool_button_red",
+        tooltip = { last and "tooltips.railbow-delete-last-preset" or "tooltips.railbow-delete-preset" },
+        enabled = not last, tags = { group = "preset", action = "delete" } })
+    common.tool_button(bar, { name = "preset_export", sprite = "utility/export", tooltip = { "tooltips.railbow-export-preset" },
+        auto_toggle = true, toggled = strings_mode == "export", tags = { group = "preset", action = "toggle_strings", mode = "export" } })
+    common.tool_button(bar, { name = "preset_import", sprite = "utility/import", tooltip = { "tooltips.railbow-import-preset" },
+        auto_toggle = true, toggled = strings_mode == "import", tags = { group = "preset", action = "toggle_strings", mode = "import" } })
+    common.tool_button(bar, { name = "preset_manager_button", sprite = "utility/list_view", tooltip = { "tooltips.railbow-preset-manager" },
+        auto_toggle = true, toggled = screen[common.MANAGER] ~= nil, tags = { group = "preset", action = "toggle_manager" } })
+end
+
+--- The pickers: one per offset, the arrow (the rail) in the middle.
+--- @param grid LuaGuiElement
+--- @param player LuaPlayer
+local function fill_tiles(grid, player)
+    grid.clear()
+    local preset = presets.selected(tool_of(player))
+    local tiles = preset and preset.tiles or {}
+    for d = presets.MIN_OFFSET, presets.MAX_OFFSET do
+        if d == 0 then
+            grid.add {
+                type = "sprite-button",
+                name = "tile_arrow",
+                sprite = "utility/indication_arrow",
+                tooltip = { "tooltips.railbow-gui-arrow" },
+                enabled = false,
+            }
+        else
+            grid.add {
+                type = "choose-elem-button",
+                name = "tile_selector_" .. d,
+                elem_type = "tile",
+                tile = common.shown_tile(tiles[d]),
+                elem_filters = { { filter = "blueprintable" } },
+                tooltip = { "tooltips.railbow-tile-picker", math.abs(d) },
+                tags = { group = "tile", action = "set", click = "click", offset = d },
+            }
+        end
+    end
+end
+
+--- The preset bar and the tile pickers again (after the presets changed).
+--- @param player LuaPlayer
+function lib.refresh(player)
+    local frame = lib.get(player)
+    if not frame then return end
+    local bar = common.find_in(frame, "preset_bar")
+    if bar then fill_bar(bar, player, frame.tags.renaming == true) end
+    local grid = common.find_in(frame, "tile_table")
+    if grid then fill_tiles(grid, player) end
+end
+
+--- Just the tile pickers again (also closes a picker's popup).
+--- @param player LuaPlayer
+function lib.refresh_tiles(player)
+    local frame = lib.get(player)
+    local grid = frame and common.find_in(frame, "tile_table")
+    if grid then fill_tiles(grid, player) end
+end
+
+--- Renaming the selected preset in the bar, or not.
+--- @param player LuaPlayer
+--- @param on boolean
+function lib.set_renaming(player, on)
+    local frame = lib.get(player)
+    if not frame then return end
+    local tags = frame.tags
+    tags.renaming = on or nil --[[@as boolean]]
+    frame.tags = tags
+    local bar = common.find_in(frame, "preset_bar")
+    if bar then fill_bar(bar, player, on) end
+end
+
+--- @param player LuaPlayer
+--- @param location GuiLocation|nil
+function lib.open(player, location)
+    if lib.get(player) then return end
+    local frame = player.gui.screen.add { type = "frame", name = lib.NAME, direction = "vertical" }
+    frame.location = location or { 75, 75 }
+    common.title_bar(frame, { "titles.railbow-gui-title" }, "railbow_window_close")
+
+    local inside = frame.add { type = "frame", direction = "vertical", style = "inside_shallow_frame_with_padding" }
+    local content = inside.add { type = "flow", name = "content", direction = "vertical" }
+    content.style.vertical_spacing = 8
+    local bar = content.add { type = "flow", name = "preset_bar", direction = "horizontal" }
+    bar.style.vertical_align = "center"
+    bar.style.horizontal_spacing = 4
+    local grid = content.add { type = "table", name = "tile_table", column_count = presets.MAX_OFFSET - presets.MIN_OFFSET + 1 }
+    grid.style.horizontal_spacing = 2
+    status.add(content)
+
+    fill_bar(bar, player, false)
+    fill_tiles(grid, player)
+    status.update(player)
+    player.opened = frame
+end
+
+return lib

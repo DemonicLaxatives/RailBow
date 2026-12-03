@@ -49,7 +49,9 @@ script.on_configuration_changed(function()
   local t1 = s.railbow_tools[1]
   check(t1 and #t1.presets == 2, "player 1: both presets kept")
   check(t1 and t1.presets[2].name == "Rainbow" and t1.presets[2].tiles[-1] == "concrete" and t1.presets[2].tiles[2] == "stone-path", "player 1: Rainbow as it was")
-  check(t1 and t1.selected_preset == 2 and t1.opened_preset == 2, "player 1: selection kept")
+  check(t1 and t1.selected_preset == 2, "player 1: selection kept")
+  check(t1 and t1.opened_preset == nil, "player 1: the open preset (gone since 1.3) dropped")
+  check(t1 and t1.copied_tile == "concrete", "player 1: the copied tile kept")
   local t2 = s.railbow_tools[2]
   check(t2 and #t2.presets == 1 and t2.selected_preset == 1 and t2.opened_preset == nil, "player 2: repaired")
   if #problems == 0 then

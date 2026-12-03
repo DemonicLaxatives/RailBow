@@ -28,11 +28,11 @@ data:extend({
       entity_type_filters = filter
     },
 
+    -- (shift + drag does nothing: the game requires an alt_select)
     alt_select = {
-      border_color = { r = 1, g = 0.5, b = 0 },
-      cursor_box_type = "train-visualization",
-      mode = "any-entity",
-      entity_type_filters = filter
+      border_color = { r = 0.5, g = 0.5, b = 0.5 },
+      cursor_box_type = "not-allowed",
+      mode = "nothing",
     },
 
     stack_size = 1,

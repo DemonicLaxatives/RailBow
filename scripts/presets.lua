@@ -1,6 +1,7 @@
 --- A player's presets (storage.railbow_tools[player_index]) and what can be done
---- with them, apart from the GUI: add, copy, delete, select, and the exchange
---- string's contents.
+--- with them, apart from the GUI: add, copy, delete, select, move, rename, and
+--- the exchange string's contents. The selected preset is both the one the
+--- selection tool lays and the one the window shows to edit.
 ---
 --- No game access: the unit tests load this. (Factorio's Lua is 5.2: no math.type.)
 
@@ -11,9 +12,9 @@
 
 --- @class RailBowSelectionTool
 --- @field presets RailBowPreset[]
---- @field selected_preset integer       # the one the selection tool lays
---- @field opened_preset integer|nil     # the one open in the configuration window
+--- @field selected_preset integer       # the one the selection tool lays (and the window shows)
 --- @field copied_tile string|nil        # shift + right click on a tile picker copies it
+--- @field opened_preset nil             # up to 1.2.x: the preset open in the window; repair drops it
 
 local pattern = require("scripts.pattern")
 
@@ -44,7 +45,7 @@ end
 --- A new player's tool: one empty preset, "default", selected.
 --- @return RailBowSelectionTool
 function presets.new_tool()
-    return { presets = { presets.new("default") }, selected_preset = 1, opened_preset = nil, copied_tile = nil }
+    return { presets = { presets.new("default") }, selected_preset = 1, copied_tile = nil }
 end
 
 --- Adds a preset at the end of the list (named "preset_<n>" without a name).
@@ -71,7 +72,7 @@ end
 
 --- Deletes a preset, unless it's the last one. The selected preset stays
 --- selected (by its new index); when it's the one deleted, the one before it is
---- selected (the first, if it was the first). No preset is open afterwards.
+--- selected (the first, if it was the first).
 --- @param tool RailBowSelectionTool
 --- @param index integer
 --- @return boolean  # false: it's the last preset (or there's no such preset)
@@ -82,7 +83,49 @@ function presets.delete(tool, index)
     if index <= tool.selected_preset then
         tool.selected_preset = math.max(1, tool.selected_preset - 1)
     end
-    tool.opened_preset = nil
+    return true
+end
+
+--- Selects a preset (the one the tool lays and the window shows).
+--- @param tool RailBowSelectionTool
+--- @param index integer
+--- @return boolean  # false: no such preset
+function presets.select(tool, index)
+    if not tool.presets[index] then return false end
+    tool.selected_preset = index
+    return true
+end
+
+--- Moves a preset up (delta -1) or down (+1) the list; the selection stays on the
+--- preset it was on.
+--- @param tool RailBowSelectionTool
+--- @param index integer
+--- @param delta integer
+--- @return boolean  # false: no such preset, or nowhere to move it
+function presets.move(tool, index, delta)
+    local other = index + delta
+    local list = tool.presets
+    if not list[index] or not list[other] then return false end
+    list[index], list[other] = list[other], list[index]
+    if tool.selected_preset == index then
+        tool.selected_preset = other
+    elseif tool.selected_preset == other then
+        tool.selected_preset = index
+    end
+    return true
+end
+
+--- Renames a preset; the name is trimmed, and an empty one is refused.
+--- @param tool RailBowSelectionTool
+--- @param index integer
+--- @param name string
+--- @return boolean  # false: no such preset, or no name
+function presets.rename(tool, index, name)
+    local preset = tool.presets[index]
+    if not preset or type(name) ~= "string" then return false end
+    name = name:match("^%s*(.-)%s*$")
+    if name == "" then return false end
+    preset.name = name
     return true
 end
 
@@ -94,13 +137,13 @@ function presets.selected(tool)
 end
 
 --- Repairs a tool from an older version or a broken save: at least one preset,
---- the selected and open ones existing, every preset with a tiles table.
+--- the selected one existing, every preset with a tiles table. (Up to 1.2.x a
+--- tool also had an open preset, opened_preset: gone.)
 --- @param tool RailBowSelectionTool
 function presets.repair(tool)
     if type(tool.presets) ~= "table" or #tool.presets == 0 then
-        -- (a new list: what was selected or open is gone)
         tool.presets = { presets.new("default") }
-        tool.selected_preset, tool.opened_preset = 1, nil
+        tool.selected_preset = 1
     end
     for _, preset in ipairs(tool.presets) do
         if type(preset.tiles) ~= "table" then preset.tiles = {} end
@@ -108,7 +151,7 @@ function presets.repair(tool)
         preset.mode = valid_mode(preset.mode)
     end
     if not tool.presets[tool.selected_preset] then tool.selected_preset = 1 end
-    if tool.opened_preset and not tool.presets[tool.opened_preset] then tool.opened_preset = nil end
+    tool.opened_preset = nil
 end
 
 --- A preset's tiles that are usable now: tile prototypes that exist (a tile from

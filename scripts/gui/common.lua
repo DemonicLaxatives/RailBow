@@ -1,0 +1,90 @@
+--- Pieces RailBow's windows share: their names, finding elements in them, the
+--- title bar and the small icon buttons.
+---
+--- Every element that does something carries tags {group = ..., action = ...}
+--- (and what the action needs, such as index or offset); scripts/gui/events.lua
+--- routes the GUI events to scripts/gui/actions.lua by them. Element names are
+--- unique across the windows, so code and tests find them by name.
+local common = {}
+
+common.MAIN = "railbow_window"
+common.MANAGER = "railbow_preset_manager"
+common.STRINGS = "railbow_string_window"
+--- The windows, searched in this order. (Up to 1.2.x the export and import
+--- windows had names of their own: on_configuration_changed closes those too.)
+common.WINDOWS = { common.MAIN, common.MANAGER, common.STRINGS }
+common.OLD_WINDOWS = { "export_string_window", "import_string_window" }
+
+--- @param element LuaGuiElement
+--- @param name string
+--- @return LuaGuiElement|nil
+local function find_in(element, name)
+    for _, child in pairs(element.children) do
+        if child.name == name then return child end
+        local found = find_in(child, name)
+        if found then return found end
+    end
+    return nil
+end
+common.find_in = find_in
+
+--- An element of RailBow's windows by name.
+--- @param player LuaPlayer
+--- @param name string
+--- @return LuaGuiElement|nil
+function common.find(player, name)
+    for _, window_name in ipairs(common.WINDOWS) do
+        local window = player.gui.screen[window_name]
+        if window then
+            if window.name == name then return window end
+            local found = find_in(window, name)
+            if found then return found end
+        end
+    end
+    return nil
+end
+
+--- A tile's name if the game has that tile (one from a mod since removed it
+--- hasn't), so a picker can show it.
+--- @param name string|nil
+--- @return string|nil
+function common.shown_tile(name)
+    return name and prototypes.tile[name] and name or nil
+end
+
+--- A window's title bar: the title, a handle to drag the window by, and a close
+--- button (named `close_name`).
+--- @param frame LuaGuiElement
+--- @param caption LocalisedString
+--- @param close_name string
+function common.title_bar(frame, caption, close_name)
+    local bar = frame.add { type = "flow", name = "title_bar", direction = "horizontal" }
+    bar.drag_target = frame
+    bar.style.horizontal_spacing = 8
+    bar.add { type = "label", style = "frame_title", caption = caption, ignored_by_interaction = true }
+    local dragger = bar.add { type = "empty-widget", style = "draggable_space_header", ignored_by_interaction = true }
+    dragger.style.horizontally_stretchable = true
+    dragger.style.height = 24
+    dragger.style.minimal_width = 24
+    bar.add {
+        type = "sprite-button",
+        name = close_name,
+        style = "frame_action_button",
+        sprite = "utility/close",
+        mouse_button_filter = { "left" },
+        tags = { group = "window", action = "close", window = frame.name },
+    }
+end
+
+--- A small icon button.
+--- @param parent LuaGuiElement
+--- @param params table  # LuaGuiElement.add's, without type; style defaults to tool_button
+--- @return LuaGuiElement
+function common.tool_button(parent, params)
+    params.type = "sprite-button"
+    params.style = params.style or "tool_button"
+    params.mouse_button_filter = params.mouse_button_filter or { "left" }
+    return parent.add(params)
+end
+
+return common
