@@ -1,0 +1,92 @@
+{
+    // Terminal > Run Task... (Ctrl+Shift+B runs the game).
+    // Status bar buttons: options.statusbar, for the Tasks extension (actboy168.tasks).
+    "version": "2.0.0",
+    "options": {
+        "env": {
+            "FACTORIO": "${env:HOME}/Games/factorio/bin/x64/factorio"
+        }
+    },
+    "presentation": {
+        "panel": "dedicated",
+        "clear": true
+    },
+    "tasks": [
+        {
+            "label": "Run Factorio (no debugger)",
+            "options": {
+                "statusbar": {
+                    "label": "$(play) Factorio",
+                    "detail": "Start the game without the debugger"
+                }
+            },
+            "type": "shell",
+            "command": "\"$FACTORIO\" --disable-migration-window",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "silent",
+                "panel": "dedicated"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Release: bump version",
+            "options": {
+                "statusbar": {
+                    "label": "$(versions) Bump",
+                    "detail": "Set the version X.Y.Z in info.json and the changelog"
+                }
+            },
+            "type": "shell",
+            "command": "uv run fmr bump --version '${input:version}'",
+            "problemMatcher": []
+        },
+        {
+            "label": "Release: push portal tag",
+            "options": {
+                "statusbar": {
+                    "label": "$(cloud-upload) Portal tag",
+                    "detail": "Push the branch and a portal-… tag: syncs the mod portal page"
+                }
+            },
+            "type": "shell",
+            "command": "uv run fmr tag portal '${input:portalName}'",
+            "problemMatcher": []
+        },
+        {
+            "label": "Release: push release tag",
+            "options": {
+                "statusbar": {
+                    "label": "$(rocket) Release tag",
+                    "detail": "Validate, push the branch and a vX.Y.Z tag: publishes the release"
+                }
+            },
+            "type": "shell",
+            "command": "uv run fmr tag release '${input:releaseVersion}'",
+            "problemMatcher": []
+        }
+    ],
+    "inputs": [
+        {
+            "id": "version",
+            "type": "promptString",
+            "description": "New version X.Y.Z (sets info.json and the changelog's top section)",
+            "placeHolder": "X.Y.Z"
+        },
+        {
+            "id": "portalName",
+            "type": "promptString",
+            "description": "Tag portal-… (empty: today's date, -1, -2, ... if taken). Pushes the branch and the tag.",
+            "placeHolder": "YYYY-MM-DD"
+        },
+        {
+            "id": "releaseVersion",
+            "type": "promptString",
+            "description": "Tag v… (empty: info.json's version). Validates, pushes the branch and the tag: publishes the release.",
+            "placeHolder": "X.Y.Z"
+        }
+    ]
+}

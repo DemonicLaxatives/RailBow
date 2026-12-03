@@ -1,0 +1,19 @@
+# The mod portal page from mod-portal/, on pushing a portal-* tag (e.g.
+# portal-2026-11-25): images first, then the texts, between releases too.
+# The workflow is factorio-mod-release's (fmr at the version uv.lock pins).
+# Needs the repository secret FACTORIO_API_KEY with "ModPortal: Edit Mods", and
+# write access for the workflow (it commits mod-portal-ids.json back).
+name: Mod portal page
+
+on:
+  push:
+    tags: ["portal-*"]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    uses: DemonicLaxatives/factorio-mod-release/.github/workflows/portal.yml@v0.1.0
+    secrets:
+      FACTORIO_API_KEY: ${{ secrets.FACTORIO_API_KEY }}

@@ -1,0 +1,1 @@
+A handy tool that helps you decorate rails.

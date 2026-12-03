@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.0.0
+  Features:
+    - Support for the Naked Rails mod: its naked and sleepy rails can be selected with the RailBow selection tool.
+  Bugfixes:
+    - Fixed a crash when the selection held only rail signals.
+---------------------------------------------------------------------------------------------------
 Version: 1.2.5
 Date: 2024-11-10
   Changes:

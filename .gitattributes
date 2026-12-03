@@ -1,7 +1,14 @@
-.gitattributes export-ignore
+# Not in the release zip (fmr package uses git archive).
+docs/ export-ignore
+mod-portal/ export-ignore
+.github/ export-ignore
+.vscode/ export-ignore
+python_scripts/ export-ignore
+*.kra export-ignore
+CLAUDE.md export-ignore
+README.md export-ignore
 .gitignore export-ignore
-.github export-ignore
-.gitmodules export-ignore
-.git export-ignore
-demo export-ignore
-python_scripts export-ignore
+.gitattributes export-ignore
+pyproject.toml export-ignore
+uv.lock export-ignore
+.python-version export-ignore
