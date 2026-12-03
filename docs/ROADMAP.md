@@ -14,7 +14,6 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - Tests: unit tests, game scenarios and lint, as in Bézierio, with a CI workflow
   and the tests run on the unpacked zip in the release workflow.
-- The mod itself: updating to Factorio 2.1 (`info.json` says 2.0), and whatever
-  comes out of the work on it.
+- The mod itself: whatever comes out of the work on it.
 - The portal page: a player's guide in `mod-portal/description.md` (it's the
   short text from before for now), screenshots of the current GUI.

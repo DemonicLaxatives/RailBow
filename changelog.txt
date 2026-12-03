@@ -1,5 +1,7 @@
 ---------------------------------------------------------------------------------------------------
 Version: 0.0.0
+  Changes:
+    - Updated for Factorio 2.1.
   Features:
     - Support for the Naked Rails mod: its naked and sleepy rails can be selected with the RailBow selection tool.
   Bugfixes:
