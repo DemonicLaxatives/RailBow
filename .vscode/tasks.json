@@ -123,7 +123,7 @@
                 }
             },
             "type": "shell",
-            "command": "uv run pytest -q tests/lint",
+            "command": "uv run --group masks pytest -q tests/lint",
             "group": "test",
             "problemMatcher": []
         },

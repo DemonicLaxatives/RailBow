@@ -1,6 +1,6 @@
 --- The tiles around each rail piece, by rail type, then direction, then offset
 --- from the rail (-10..10 without 0): which tiles that offset covers. Generated
---- by python_scripts/RailBowMasks.ipynb. Keyed by type, not name, so every rail of
+--- by python_scripts/masks.py. Keyed by type, not name, so every rail of
 --- a type (elevated rails, other mods' rails) gets its type's mask.
 --- No game access: the unit tests load this.
 

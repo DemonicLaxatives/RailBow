@@ -71,7 +71,7 @@ function common.place_below_main(player, frame, column)
 end
 --- The configuration window's height (about), and the preset manager's width
 --- and a gap, at display scale 1.
-common.BELOW_MAIN_OFFSET = 240
+common.BELOW_MAIN_OFFSET = 280
 common.BELOW_MAIN_COLUMN = 420
 
 --- A window's title bar: the title, a handle to drag the window by, and a close

@@ -18,7 +18,7 @@ prototypes/       the selection tool, its shortcut and custom input
 locale/en/        texts; every key commented (see docs/DEVELOPMENT.md, Locale)
 migrations/       save upgrades
 graphics/         icons
-python_scripts/   the notebook that generates scripts/masks/
+python_scripts/   masks.py, which generates scripts/masks/
 tests/            unit tests (plain Lua), game test scenarios, lint
 docs/             DEVELOPMENT.md (how it works, testing), ROADMAP.md (what's next)
 mod-portal/       the mod portal page: description, FAQ, summary, images (with
@@ -53,7 +53,7 @@ tests/look.sh                    # not a test: RailBow's windows in the game, as
 tests/methods.sh                 # not a test: the modes on the same tracks, drawn side by side
 tests/lint/check.sh              # type check with the Lua language server and the API stubs
 python3 tests/lint/locale_keys.py   # every locale key the code names exists
-uv run pytest tests/lint         # the lint scripts' tests
+uv run --group masks pytest tests/lint  # the lint scripts' tests, the masks up to date
 ```
 
 CI (`.github/workflows/ci.yml`) runs the unit tests, the lint and the Python tests

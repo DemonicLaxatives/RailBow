@@ -22,3 +22,6 @@ dev = [
     "factorio-mod-release",
     "pytest>=9.2.0",
 ]
+masks = [
+    "numpy>=2.5.5",
+]
