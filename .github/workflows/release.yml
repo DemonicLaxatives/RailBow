@@ -1,5 +1,5 @@
 # A release, on pushing a version tag (vX.Y.Z, after fmr bump and a commit):
-# validate, package, then publish to GitHub and the mod portal.
+# validate, package, test what ships, then publish to GitHub and the mod portal.
 # Needs the repository secret FACTORIO_API_KEY ("ModPortal: Upload Mods").
 name: Release
 
@@ -13,11 +13,17 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      LUALS_VERSION: "3.19.2"
+      FMTK_VERSION: "2.1.9"
+      FACTORIO_DOCS: "2.1.25"
     steps:
       - uses: actions/checkout@v7
       # fmr (factorio-mod-release) at the version uv.lock pins.
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --frozen
+      - name: Lint scripts' tests
+        run: uv run --frozen pytest -q tests/lint
 
       - name: Validate the repository
         run: uv run --frozen fmr validate --tag "$GITHUB_REF_NAME"
@@ -27,7 +33,30 @@ jobs:
       - name: Validate the zip
         run: uv run --frozen fmr validate --tag "$GITHUB_REF_NAME" --zip "${{ steps.package.outputs.zip }}"
 
-      # (the tests on the unpacked zip go here, once there are tests)
+      # What ships is what's tested: the zip unpacked, with the tests next to it.
+      # (The game tests need a Factorio install and stay a local step.)
+      - name: Unpack
+        run: |
+          mkdir -p "$RUNNER_TEMP/shipped"
+          unzip -q "${{ steps.package.outputs.zip }}" -d "$RUNNER_TEMP/shipped"
+          SHIPPED="$(echo "$RUNNER_TEMP"/shipped/*/)"
+          cp -r tests "$SHIPPED/tests"
+          echo "SHIPPED=$SHIPPED" >> "$GITHUB_ENV"
+      - name: Unit tests on the zip
+        run: |
+          sudo apt-get update && sudo apt-get install -y lua5.4
+          "$SHIPPED/tests/unit/run_all.sh"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Lint the zip
+        run: |
+          mkdir -p "$RUNNER_TEMP/luals"
+          curl -sL "https://github.com/LuaLS/lua-language-server/releases/download/$LUALS_VERSION/lua-language-server-$LUALS_VERSION-linux-x64.tar.gz" \
+            | tar xz -C "$RUNNER_TEMP/luals"
+          npx --yes "factoriomod-debug@$FMTK_VERSION" luals-addon --online "$FACTORIO_DOCS" "$RUNNER_TEMP/stubs"
+          LUALS="$RUNNER_TEMP/luals/bin/lua-language-server" LUALS_LIBRARY="$RUNNER_TEMP/stubs" "$SHIPPED/tests/lint/check.sh"
+          (cd "$SHIPPED" && python3 tests/lint/locale_keys.py)
 
       - name: GitHub release
         env:

@@ -1,0 +1,12 @@
+{
+  "name": "railbow-test",
+  "version": "0.0.1",
+  "title": "RailBow test scenarios",
+  "author": "DemonicLaxatives",
+  "factorio_version": "2.1",
+  "dependencies": [
+    "base",
+    "RailBow"
+  ],
+  "description": "Headless test scenarios for RailBow (tests/run.sh). Not for release."
+}

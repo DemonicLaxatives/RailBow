@@ -1,0 +1,243 @@
+-- Selections and what gets built: which side gets which tiles (from the signals),
+-- instant build or tile ghosts, the queue, the per tick settings, and the cases
+-- that went wrong before (signals alone, rails removed meanwhile, a removed player).
+--
+-- Lines of straight rail, north-south, at x = X (rails at y = 1, 3, ..., 21): the
+-- tiles laid span x = X-10 .. X+9 and y = 0 .. 21 (22 rows), so 220 a side.
+local flow = require("__railbow-test__/lib/flow")
+local step, check, equal, dev = flow.step, flow.check, flow.equal, flow.dev
+local P = flow.P
+
+local surface
+local ROWS = 22
+local function west(x, y0) y0 = y0 or 0 return { { x - 10, y0 }, { x, y0 + ROWS } } end
+local function east(x, y0) y0 = y0 or 0 return { { x, y0 }, { x + 10, y0 + ROWS } } end
+local function line(x, y0) y0 = y0 or 0 return flow.straight_line(surface, x, y0 + 1, y0 + 21) end
+local function with(list, ...) local out = { table.unpack(list) } for _, e in ipairs({ ... }) do out[#out + 1] = e end return out end
+local function set_global(name, value) dev("set_setting", name, value) end
+
+step("setup: open ground, cheat mode, a preset with a tile for each side", function(player)
+  surface = player.surface
+  flow.prepare_ground(surface, -40, -120, 200, 60)
+  player.teleport({ -35, -115 })
+  player.cheat_mode = true
+  flow.set_preset(flow.sides("concrete", "stone-path"))
+end)
+
+step("one way (a signal on the east, for trains going north): the negative offsets on the left (west)", function()
+  local rails = line(1)
+  local signal = flow.signal_beside(surface, rails[4], "rail-signal", 1)
+  check(signal, "signal")
+  dev("select", P, with(rails, signal))
+  equal(dev("queue_length"), 1, "queued")
+end, "idle")
+
+step("  (built instantly: tiles set)", function()
+  equal(flow.tile_counts(surface, west(1))["concrete"], 220, "west: all concrete")
+  equal(flow.tile_counts(surface, east(1))["stone-path"], 220, "east: all stone path")
+  equal(surface.count_entities_filtered { area = { { -10, 0 }, { 12, 22 } }, type = "tile-ghost" }, 0, "no ghosts")
+end)
+
+step("no signals (both ways): the positive offsets on both sides", function()
+  dev("select", P, line(31))
+end, "idle")
+
+step("  (stone path both sides)", function()
+  equal(flow.tile_counts(surface, west(31))["stone-path"], 220, "west")
+  equal(flow.tile_counts(surface, east(31))["stone-path"], 220, "east")
+end)
+
+step("a signal on the west (trains going south): the sides swap", function()
+  local rails = line(61)
+  dev("select", P, with(rails, flow.signal_beside(surface, rails[4], "rail-signal", -1)))
+end, "idle")
+
+step("  (concrete east)", function()
+  equal(flow.tile_counts(surface, west(61))["stone-path"], 220, "west")
+  equal(flow.tile_counts(surface, east(61))["concrete"], 220, "east")
+end)
+
+step("chain signals count too", function()
+  local rails = line(91)
+  local signal = flow.signal_beside(surface, rails[4], "rail-chain-signal", 1)
+  check(signal, "chain signal")
+  dev("select", P, with(rails, signal))
+end, "idle")
+
+step("  (concrete west)", function()
+  equal(flow.tile_counts(surface, west(91))["concrete"], 220, "west")
+end)
+
+step("only the signals in the selection count", function()
+  local rails = line(121)
+  flow.signal_beside(surface, rails[4], "rail-signal", 1)
+  dev("select", P, rails)
+end, "idle")
+
+step("  (both ways: stone path both sides)", function()
+  equal(flow.tile_counts(surface, west(121))["stone-path"], 220, "west")
+end)
+
+step("a gap in the preset is a gap on the ground", function()
+  flow.set_preset({ [-1] = "concrete", [-3] = "concrete", [2] = "stone-path" })
+  local rails = line(151)
+  dev("select", P, with(rails, flow.signal_beside(surface, rails[4], "rail-signal", 1)))
+end, "idle")
+
+step("  (one column each for -1, -3 (west) and +2 (east), nothing between)", function()
+  local function column(x) return flow.tile_counts(surface, { { x, 0 }, { x + 1, ROWS } }) end
+  equal(column(150)["concrete"], ROWS, "-1: the column west of the rail's middle")
+  equal(next(column(149)), "grass-1", "-2 not set: grass")
+  equal(column(148)["concrete"], ROWS, "-3")
+  equal(next(column(147)), "grass-1", "-4 not set: grass (the band ends)")
+  equal(column(152)["stone-path"], ROWS, "+2")
+  equal(next(column(151)), "grass-1", "+1 not set: grass")
+  flow.set_preset(flow.sides("concrete", "stone-path"))
+end)
+
+step("without cheat mode: tile ghosts instead, by the player's force", function(player)
+  player.cheat_mode = false
+  local rails = line(1, -100)
+  dev("select", P, with(rails, flow.signal_beside(surface, rails[4], "rail-signal", 1)))
+end, "idle")
+
+step("  (ghosts where the tiles would go)", function(player)
+  local w, e = flow.ghost_counts(surface, west(1, -100)), flow.ghost_counts(surface, east(1, -100))
+  equal(w["concrete"], 220, "west: concrete ghosts")
+  equal(e["stone-path"], 220, "east: stone path ghosts")
+  equal(flow.tile_counts(surface, west(1, -100))["concrete"], nil, "no tiles set")
+  local ghost = surface.find_entities_filtered { area = west(1, -100), type = "tile-ghost", limit = 1 }[1]
+  equal(ghost.force.name, player.force.name, "the player's force")
+end)
+
+step("the instant build setting off: ghosts even in cheat mode", function(player)
+  player.cheat_mode = true
+  dev("set_setting", "railbow-instant-build", false, P)
+  dev("select", P, line(31, -100))
+end, "idle")
+
+step("  (ghosts)", function(player)
+  equal(flow.ghost_counts(surface, west(31, -100))["stone-path"], 220, "ghosts")
+  equal(flow.tile_counts(surface, west(31, -100))["stone-path"], nil, "no tiles")
+  dev("set_setting", "railbow-instant-build", true, P)
+end)
+
+step("an empty preset queues nothing", function()
+  flow.set_preset({})
+  dev("select", P, line(61, -100))
+  equal(dev("queue_length"), 0, "nothing queued")
+end)
+
+step("a preset of only removed tiles queues nothing (no error)", function()
+  flow.set_preset({ [1] = "no-such-tile", [-1] = "no-such-tile-either" })
+  dev("select", P, line(91, -100))
+  equal(dev("queue_length"), 0, "nothing queued")
+end)
+
+step("removed tiles in a preset are skipped, the rest laid", function()
+  flow.set_preset({ [1] = "no-such-tile", [2] = "concrete" })
+  dev("select", P, line(121, -100))
+end, "idle")
+
+step("  (+2 laid)", function()
+  equal(flow.tile_counts(surface, { { 111, -100 }, { 131, -100 + ROWS } })["concrete"], 2 * ROWS, "+2 both sides")
+  flow.set_preset(flow.sides("concrete", "stone-path"))
+end)
+
+step("signals alone queue nothing, and a selection with them in the same tick is still built", function()
+  local rails = line(151, -100)
+  local signal = flow.signal_beside(surface, rails[4], "rail-signal", 1)
+  -- (up to 1.2.5, a signals-only calculation left a hole at the queue's head and
+  -- every calculation after it waited forever)
+  dev("select", P, { signal })
+  equal(dev("queue_length"), 0, "signals alone: nothing queued")
+  dev("select", P, { signal })
+  dev("select", P, with(rails, signal))
+  equal(dev("queue_length"), 1, "the rails queued")
+end, "idle")
+
+step("  (built)", function()
+  equal(flow.tile_counts(surface, west(151, -100))["concrete"], 220, "west")
+end)
+
+step("selections are built one after another", function()
+  dev("select", P, line(1, -70))
+  dev("select", P, line(31, -70))
+  equal(dev("queue_length"), 2, "two queued")
+end, "idle")
+
+step("  (both built)", function()
+  equal(flow.tile_counts(surface, east(1, -70))["stone-path"], 220, "first")
+  equal(flow.tile_counts(surface, east(31, -70))["stone-path"], 220, "second")
+end)
+
+-- Rail calculations per tick: 1, so 11 rails take 11 ticks before any tile.
+local paced
+step("Rail calculations per tick paces the rails", function()
+  set_global("railbow-rail-calculations-per-tick", 1)
+  paced = line(61, -70)
+  dev("select", P, paced)
+end, 6)
+
+step("  (no tiles yet after 6 ticks)", function()
+  equal(dev("queue_length"), 1, "still working")
+  equal(flow.tile_counts(surface, east(61, -70))["stone-path"], nil, "no tiles yet")
+end)
+
+step("a rail removed during the calculation is skipped (no error)", function()
+  for i = 8, 11 do paced[i].destroy() end
+end, "idle")
+
+step("  (tiles around the rails left)", function()
+  local n = flow.tile_counts(surface, east(61, -70))["stone-path"] or 0
+  check(n > 0 and n < 220, "some tiles, not all: " .. n)
+  set_global("railbow-rail-calculations-per-tick", 50)
+end)
+
+-- Tile calculations per tick: 100, so 440 tiles take 5 ticks, at most 100 a tick.
+local counts = {}
+step("Tile calculations per tick paces the tiles", function()
+  set_global("railbow-tile-calculations-per-tick", 100)
+  dev("select", P, line(91, -70))
+end)
+for k = 1, 8 do
+  step("  (tick " .. k .. ")", function()
+    local area = { { 81, -70 }, { 101, -70 + ROWS } }
+    counts[k] = flow.tile_counts(surface, area)["stone-path"] or 0
+    local before = counts[k - 1] or 0
+    check(counts[k] - before <= 100, "at most 100 tiles a tick: " .. before .. " -> " .. counts[k])
+  end)
+end
+step("  (all 440 in the end)", function()
+  equal(counts[8], 440, "all tiles")
+  set_global("railbow-tile-calculations-per-tick", 1000)
+end)
+
+step("a removed player's calculations go with them", function()
+  set_global("railbow-rail-calculations-per-tick", 1)
+  dev("select", P, line(121, -70))
+  dev("select", P, line(151, -70))
+  equal(dev("queue_length"), 2, "two queued")
+  -- (up to 1.2.5, removing entries while iterating skipped every other one)
+  dev("player_removed", P)
+  equal(dev("queue_length"), 0, "both gone")
+  equal(dev("tool", P), nil, "their presets gone")
+  dev("player_created", P)
+  check(dev("tool", P), "a new player's presets again")
+  set_global("railbow-rail-calculations-per-tick", 50)
+end)
+
+step("the map editor builds instantly", function(player)
+  player.cheat_mode = false
+  flow.set_preset(flow.sides("concrete", "stone-path"))
+  player.set_controller { type = defines.controllers.editor }
+  game.tick_paused = false -- (the editor pauses the game)
+  dev("select", P, line(1, -40))
+end, "idle")
+
+step("  (tiles set)", function(player)
+  equal(flow.tile_counts(surface, east(1, -40))["stone-path"], 220, "tiles")
+  player.set_controller { type = defines.controllers.god }
+end)
+
+flow.run("build")

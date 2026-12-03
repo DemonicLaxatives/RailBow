@@ -1,166 +1,102 @@
+--- A selection with the RailBow selection tool becomes a calculation in the queue
+--- (storage.railbow_calculation_queue), worked through by scripts/calculator.lua.
 local drive_directions = require("scripts.direction")
-local math2d = require("__core__.lualib.math2d")
-																						   
-local rail_list = {
-    "curved-rail-a",
-    "curved-rail-b",
-    "straight-rail",
-    "half-diagonal-rail",
-}
-local static base_rail_list = {
-    "curved-rail-a",
-    "curved-rail-b",
-    "straight-rail",
-    "half-diagonal-rail",
+local pattern = require("scripts.pattern")
+local presets = require("scripts.presets")
+
+local signal_types = {
+    ["rail-signal"] = true,
+    ["rail-chain-signal"] = true,
 }
 
-if script.active_mods["elevated-rails"] then
-	table.insert(rail_list, "rail-ramp")
-	for _, rail in pairs(base_rail_list) do
-        table.insert(rail_list, "elevated-"..rail)
-    end  
-	log("elevated rails found and added")
+--- @class RailBowCalculation
+--- @field player_index integer
+--- @field surface_index integer
+--- @field force_index integer
+--- @field instant_build boolean          # set the tiles, rather than build tile ghosts
+--- @field tiles table<integer, string>   # the selected preset's (usable) tiles, as they were
+--- @field mode string                    # and its mode (pattern.METHODS)
+--- @field rails LuaEntity[]
+--- @field drive DriveDirection[]         # per rail
+--- @field origin {x: number, y: number}  # the first rail's built position: ghosts are built around it
+--- @field acc PatternAccumulator
+--- @field next_rail integer              # the next rail to add to acc
+--- @field next_cell integer              # the next tile of acc to build
+
+--- The built position: a rail's position, shifted to its tiles' corner.
+--- @param entity LuaEntity
+--- @return {x: number, y: number}
+local function built_position(entity)
+    local p = entity.position
+    return { x = p.x + 0.5, y = p.y + 0.5 }
 end
 
-if script.active_mods["naked-rails-f2"] then
-    for _, rail in pairs(base_rail_list) do
-        table.insert(rail_list, "naked-"..rail)     
-        table.insert(rail_list, "sleepy-"..rail)
-    end
-	log("naked rails found and added")
-end
-local signal_list = {"rail-signal", "rail-chain-signal"}
-
-local function contains(table, element)
-    for _, value in pairs(table) do
-        if value == element then
-            return true
-        end
-    end
-    return false
+--- Instant build: the player's per player setting, and only where the game lets
+--- them build for free (cheat mode, the map editor, god mode).
+--- @param player LuaPlayer
+local function builds_instantly(player)
+    if not settings.get_player_settings(player)["railbow-instant-build"].value then return false end
+    return player.cheat_mode
+        or player.controller_type == defines.controllers.editor
+        or player.controller_type == defines.controllers.god
 end
 
-table.contains = contains
+--- @param player LuaPlayer
+--- @param entities LuaEntity[]
+--- @return RailBowCalculation|nil  # nil: nothing to do (no rails, or no tiles in the preset)
+local function set_up_calculation(player, entities)
+    local tool = storage.railbow_tools[player.index]
+    local preset = tool and presets.selected(tool)
+    if not preset then return end
+    local tiles, any = presets.usable_tiles(preset.tiles, function(name) return prototypes.tile[name] ~= nil end)
+    if not any then return end
 
-local function seperate_signals_and_rails(entities)
-    local signals = {}
-    local rails = {}
+    local signals, rails = {}, {}
     for _, entity in pairs(entities) do
-        if table.contains(rail_list, entity.type) then
-            table.insert(rails, entity)
-        elseif table.contains(signal_list, entity.type) then
-            table.insert(signals, entity)
-        end
-    end
-    return signals, rails
-end
-
-local function entity_pos_to_built_pos(entity)
-	if entity ~= nil then                    --prevent crash when only selecting rail signal
-		return math2d.position.add(entity.position, {0.5, 0.5})
-	end
-end
-
-local function set_up_calculation(player, e)
-    local selection_tool = storage.railbow_tools[player.index]
-    local tiles = selection_tool.presets[selection_tool.selected_preset].tiles
-
-    local has_tiles = false
-    for _, tile in pairs(tiles) do
-        if tile ~= nil then
-            has_tiles = true
-            break
-        end
-    end
-    if not has_tiles then
-        return
-    end
-
-    --- @type table<integer, string>
-    local tiles_copy = {}
-    local tiles_min = 10
-    local tiles_max = -10
-    for i, tile in pairs(tiles) do
-        tiles_copy[i] = tile
-        if tile ~= nil then
-            if i < tiles_min then
-                tiles_min = i
-            end
-            if i > tiles_max then
-                tiles_max = i
+        if entity.valid then
+            if pattern.has_mask(entity.type) then
+                rails[#rails + 1] = entity
+            elseif signal_types[entity.type] then
+                signals[#signals + 1] = entity
             end
         end
     end
-
-    local signals, rails = seperate_signals_and_rails(e.entities)
-
-    --- @type MaskCalculation
-    local mask_calculation = {
-        tiles = tiles_copy,
-        tiles_min = tiles_min,
-        tiles_max = tiles_max,
-        rails = rails,
-        drive_directions = drive_directions.get_all(signals, rails),
-        p0 = entity_pos_to_built_pos(rails[1]),
-        tile_map = {},
-        tile_array = {},
-        iteration_state = {
-            n_steps = #rails,
-            last_step = 0,
-            calculation_complete = false
-        }
-    }
-
-    local instant_build = false
-    if settings.get_player_settings(player)["railbow-instant-build"].value then
-        if player.cheat_mode then
-            instant_build = true
-        elseif player.controller_type == defines.controllers.editor then
-            instant_build = true
-        elseif player.controller_type == defines.controllers.god then
-            instant_build = true
-        end
-    end
-
-    --- @type TileCalculation
-    local tile_calculation = {
-        instant_build = instant_build,
-        iteration_state = {
-            n_steps = 0,
-            last_step = 0,
-            calculation_complete = false
-        }
-    }
+    -- (signals alone: nothing to lay tiles around)
+    if #rails == 0 then return end
 
     --- @type RailBowCalculation
-    local railbow_calculation = {
+    local calculation = {
         player_index = player.index,
-        inventory = game.create_inventory(1),
-        mask_calculation = mask_calculation,
-        tile_calculation = tile_calculation
+        surface_index = rails[1].surface.index,
+        force_index = player.force.index --[[@as integer]],
+        instant_build = builds_instantly(player),
+        tiles = tiles,
+        mode = preset.mode,
+        rails = rails,
+        drive = drive_directions.get_all(signals, rails),
+        origin = built_position(rails[1]),
+        acc = pattern.new(),
+        next_rail = 1,
+        next_cell = 1,
     }
-
-    table.insert(storage.railbow_calculation_queue, railbow_calculation)
+    table.insert(storage.railbow_calculation_queue, calculation)
+    return calculation
 end
 
+--- @param e EventData.on_player_selected_area
 local function on_player_selected_area(e)
-    if e.item ~= "railbow-selection-tool" then
-        return
-    end
-    if not next(e.entities) then
-        return
-    end
+    if e.item ~= "railbow-selection-tool" then return end
     local player = game.get_player(e.player_index)
-    if not player then
-        return
-    end
-    set_up_calculation(player, e)
+    if not player then return end
+    set_up_calculation(player, e.entities)
 end
 
 local selection = {}
 
+selection.built_position = built_position
+
 selection.events = {
-    [defines.events.on_player_selected_area] = on_player_selected_area
+    [defines.events.on_player_selected_area] = on_player_selected_area,
 }
 
 return selection

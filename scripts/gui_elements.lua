@@ -1,4 +1,5 @@
 local util = require("__core__/lualib/util")
+local presets = require("scripts.presets")
 
 local lib = {}
 
@@ -309,10 +310,10 @@ function lib.export_string_input(frame)
     end
     local player = game.get_player(frame.player_index)
     if not player then return end
-    local railbow_tool = util.table.deepcopy(storage.railbow_tools[player.index])
+    local railbow_tool = storage.railbow_tools[player.index]
     local preset = railbow_tool.presets[railbow_tool.opened_preset]
-    local json = helpers.table_to_json(preset)
-    local exchange_string = helpers.encode_string(json)
+    if not preset then return end
+    local exchange_string = helpers.encode_string(helpers.table_to_json(presets.to_exchange(preset)))
 
     local input = frame.add{
         type = "text-box",

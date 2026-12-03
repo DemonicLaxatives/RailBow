@@ -62,8 +62,10 @@ local function gui_click(e)
     elseif element.name == "import_preset_button" then
         layout.create_import_string_window(player)
     elseif element.name == "import_string_button" then
-        interactions.import_preset(player)
-        element.parent.parent.destroy()
+        -- (a string that doesn't import leaves the window open, with the string)
+        if interactions.import_preset(player) then
+            element.parent.parent.destroy()
+        end
     end
 end
 
@@ -75,22 +77,29 @@ local function gui_closed(e)
     end
 end
 
+--- Whether an event is about one of RailBow's elements.
+local function ours(element)
+    return element and element.valid and element.get_mod() == "RailBow"
+end
+
+--- A tile picker set (or cleared): the open preset's tile at its offset.
 local function selector_changed(event)
     local element = event.element
+    if not ours(element) then return end
     local player_index = event.player_index
     if string.find(element.name, "tile_selector_") then
         local index = tonumber(element.name:match("([+-]?%d+)$"))
-        if index then
-            if element.elem_value then
-                local opened_preset = storage.railbow_tools[player_index].opened_preset
-                storage.railbow_tools[player_index].presets[opened_preset].tiles[index] = element.elem_value
-            end
+        local tool = storage.railbow_tools[player_index]
+        local preset = tool and tool.presets[tool.opened_preset]
+        if index and preset then
+            preset.tiles[index] = element.elem_value --[[@as string|nil]]
         end
     end
 end
 
 local function text_changed(event)
     local element = event.element
+    if not ours(element) then return end
     local player_index = event.player_index
     local player = game.get_player(player_index)
     if not player then return end
@@ -104,6 +113,7 @@ end
 
 local function checked_state_changed(event)
     local element = event.element
+    if not ours(element) then return end
     local player_index = event.player_index
     local player = game.get_player(player_index)
     if not player then return end

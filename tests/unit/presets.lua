@@ -1,0 +1,185 @@
+-- A player's presets (scripts/presets.lua): the list, and exchange strings' contents.
+local h = dofile((arg[0]:match("^(.*)/tests/unit/") or ".") .. "/tests/unit/helpers.lua")
+local presets = require("scripts.presets")
+
+local TILES = { ["stone-path"] = true, ["concrete"] = true, ["refined-concrete"] = true }
+local function exists(name) return TILES[name] == true end
+
+local function tool_with(n, selected, opened)
+    local tool = presets.new_tool()
+    for i = 2, n do presets.add(tool, { [1] = "concrete" }, "p" .. i) end
+    tool.presets[1].name = "p1"
+    tool.selected_preset, tool.opened_preset = selected or 1, opened
+    return tool
+end
+local function names(tool)
+    local out = {}
+    for i, p in ipairs(tool.presets) do out[i] = p.name end
+    return table.concat(out, " ")
+end
+
+-- A new player: one empty preset, "default", selected, none open.
+do
+    local tool = presets.new_tool()
+    h.equal(#tool.presets, 1, "new tool: one preset")
+    h.equal(tool.presets[1].name, "default", "new tool: named default")
+    h.equal(h.count(tool.presets[1].tiles), 0, "new tool: no tiles")
+    h.equal(tool.selected_preset, 1, "new tool: the first selected")
+    h.equal(tool.opened_preset, nil, "new tool: none open")
+    h.equal(tool.presets[1].mode, "vote", "mode vote")
+end
+
+-- Adding: at the end, "preset_<n>" unless named.
+do
+    local tool = presets.new_tool()
+    h.equal(presets.add(tool), 2, "add: index 2")
+    h.equal(tool.presets[2].name, "preset_2", "add: default name")
+    h.equal(h.count(tool.presets[2].tiles), 0, "add: empty")
+    h.equal(presets.add(tool, { [3] = "concrete" }, "mine"), 3, "add named: index 3")
+    h.equal(tool.presets[3].name, "mine", "add named: the name")
+    h.equal(tool.presets[3].tiles[3], "concrete", "add named: the tiles")
+    h.equal(tool.selected_preset, 1, "add: the selection stays")
+end
+
+-- Copying: at the end, "<name> - copy", tiles copied (not shared).
+do
+    local tool = tool_with(2)
+    tool.presets[2].tiles = { [-2] = "stone-path", [5] = "concrete" }
+    local i = presets.copy(tool, 2)
+    h.equal(i, 3, "copy: index 3")
+    h.equal(tool.presets[3].name, "p2 - copy", "copy: name")
+    h.equal(tool.presets[3].tiles[-2], "stone-path", "copy: tiles")
+    tool.presets[3].tiles[-2] = "concrete"
+    h.equal(tool.presets[2].tiles[-2], "stone-path", "copy: the original unchanged by changes to the copy")
+    h.equal(presets.copy(tool, 9), nil, "copy of no preset: nil")
+    h.equal(#tool.presets, 3, "copy of no preset: nothing added")
+end
+
+-- Deleting: never the last; the selected preset stays selected; when it's the
+-- one deleted, the one before it (or the first).
+do
+    local tool = tool_with(1)
+    h.check(not presets.delete(tool, 1), "delete the last: refused")
+    h.equal(#tool.presets, 1, "delete the last: still there")
+
+    tool = tool_with(4, 3, 1)
+    h.check(presets.delete(tool, 1), "delete before the selected")
+    h.equal(names(tool), "p2 p3 p4", "deleted p1")
+    h.equal(tool.selected_preset, 2, "selected p3, now at 2")
+    h.equal(tool.opened_preset, nil, "none open after a delete")
+
+    tool = tool_with(4, 2, 4)
+    presets.delete(tool, 4)
+    h.equal(tool.selected_preset, 2, "delete after the selected: unchanged")
+
+    tool = tool_with(4, 3, 3)
+    presets.delete(tool, 3)
+    h.equal(names(tool), "p1 p2 p4", "deleted the selected p3")
+    h.equal(tool.selected_preset, 2, "the selected deleted: the one before it (p2)")
+
+    tool = tool_with(3, 1, 1)
+    presets.delete(tool, 1)
+    h.equal(tool.selected_preset, 1, "the selected first deleted: the (new) first")
+    h.equal(tool.presets[1].name, "p2", "the new first")
+
+    h.check(not presets.delete(tool, 7), "delete no preset: refused")
+end
+
+-- The selected preset.
+h.equal(presets.selected(tool_with(3, 2)).name, "p2", "selected: p2")
+
+-- Modes: kept through copies, exports and imports; unknown ones become "vote".
+do
+    h.equal(presets.new("a", {}, "nearest").mode, "nearest", "new: a known mode")
+    h.equal(presets.new("a", {}, "bogus").mode, "vote", "new: an unknown mode -> vote")
+    local tool = presets.new_tool()
+    tool.presets[1].mode = "average"
+    h.equal(tool.presets[presets.copy(tool, 1)].mode, "average", "copy keeps the mode")
+    h.equal(presets.to_exchange(tool.presets[1]).mode, "average", "export keeps the mode")
+    h.equal(presets.from_exchange({ name = "x", tiles = {}, mode = "average" }, exists).mode, "average", "import keeps the mode")
+    h.equal(presets.from_exchange({ name = "x", tiles = {} }, exists).mode, "vote", "import without a mode: vote")
+    tool.presets[1].mode = "bogus"
+    presets.repair(tool)
+    h.equal(tool.presets[1].mode, "vote", "repair: an unknown mode -> vote")
+    tool.presets[1].mode = "nearest"
+    presets.repair(tool)
+    h.equal(tool.presets[1].mode, "nearest", "repair: a known mode stays")
+end
+
+-- Repairing a tool from an older version or a broken save.
+do
+    local tool = { presets = {}, selected_preset = 4, opened_preset = 2 }
+    presets.repair(tool)
+    h.equal(#tool.presets, 1, "repair: no presets -> one")
+    h.equal(tool.selected_preset, 1, "repair: selected out of range -> 1")
+    h.equal(tool.opened_preset, nil, "repair: open out of range -> none")
+    tool = { presets = {}, selected_preset = 1, opened_preset = 1 }
+    presets.repair(tool)
+    h.equal(tool.opened_preset, nil, "repair: a new list has none open (the open one never existed)")
+    tool = tool_with(2, 2, 2)
+    tool.presets[2].tiles = nil
+    tool.presets[2].mode = nil
+    presets.repair(tool)
+    h.equal(type(tool.presets[2].tiles), "table", "repair: tiles -> {}")
+    h.equal(tool.presets[2].mode, "vote", "repair: mode")
+    h.equal(tool.selected_preset, 2, "repair: a valid selection stays")
+    h.equal(tool.opened_preset, 2, "repair: a valid open preset stays")
+end
+
+-- The tiles a selection can use: existing tiles, at valid offsets.
+do
+    local tiles, any = presets.usable_tiles({ [1] = "concrete", [2] = "gone-mod-tile", [0] = "concrete", [11] = "concrete", [-10] = "stone-path" }, exists)
+    h.equal(h.count(tiles), 2, "usable: 2 of 5")
+    h.equal(tiles[1], "concrete", "usable: +1")
+    h.equal(tiles[-10], "stone-path", "usable: -10")
+    h.check(any, "usable: some")
+    local _, none = presets.usable_tiles({ [1] = "gone-mod-tile" }, exists)
+    h.check(not none, "usable: none")
+    local _, empty = presets.usable_tiles({}, exists)
+    h.check(not empty, "usable: an empty preset has none")
+end
+
+-- Offsets.
+for _, d in ipairs({ -10, -1, 1, 10 }) do h.check(presets.valid_offset(d), "valid offset " .. d) end
+for _, d in ipairs({ 0, -11, 11, 1.5, "1" }) do h.check(not presets.valid_offset(d), "invalid offset " .. tostring(d)) end
+
+-- Exchange strings' contents: what goes out, and back in. JSON turns the
+-- offsets into strings (an object) or array indices; both come back.
+local function as_json(t)
+    local tiles = {}
+    for d, name in pairs(t.tiles) do tiles[tostring(d)] = name end
+    return { name = t.name, tiles = tiles, mode = t.mode }
+end
+do
+    local preset = presets.new("Rainbow", { [-10] = "concrete", [-1] = "stone-path", [3] = "refined-concrete", [10] = "concrete" })
+    local out = presets.to_exchange(preset)
+    h.equal(out.name, "Rainbow", "export: name")
+    h.equal(out.tiles[-10], "concrete", "export: tiles")
+    h.check(out.tiles ~= preset.tiles, "export: a copy of the tiles")
+
+    local back, problem, dropped = presets.from_exchange(as_json(out), exists)
+    h.check(back ~= nil and problem == nil, "import: ok")
+    h.equal(back.name, "Rainbow", "import: name")
+    h.equal(dropped, 0, "import: nothing left out")
+    -- (up to 1.2.5 every imported tile became "invalid")
+    for d, name in pairs(preset.tiles) do h.equal(back.tiles[d], name, "import: the tile at " .. d) end
+    h.equal(h.count(back.tiles), 4, "import: 4 tiles")
+    h.equal(back.mode, "vote", "import: mode")
+
+    local arr = presets.from_exchange({ name = "a", tiles = { "concrete", "stone-path" } }, exists)
+    h.equal(arr.tiles[1], "concrete", "import of an array: +1")
+    h.equal(arr.tiles[2], "stone-path", "import of an array: +2")
+
+    local some, _, n = presets.from_exchange({ name = "b", tiles = { ["1"] = "concrete", ["2"] = "nope", ["0"] = "concrete", ["12"] = "concrete", ["x"] = "concrete" } }, exists)
+    h.equal(h.count(some.tiles), 1, "import: unknown tiles and bad offsets left out")
+    h.equal(n, 4, "import: 4 left out")
+
+    local none, why = presets.from_exchange("text", exists)
+    h.check(none == nil and why == "not-a-table", "import of a non-table: not-a-table")
+    none, why = presets.from_exchange({ tiles = {} }, exists)
+    h.check(none == nil and why == "missing-fields", "import without a name: missing-fields")
+    none, why = presets.from_exchange({ name = "x" }, exists)
+    h.check(none == nil and why == "missing-fields", "import without tiles: missing-fields")
+end
+
+h.done("preset checks")

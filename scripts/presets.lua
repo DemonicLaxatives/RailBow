@@ -1,0 +1,168 @@
+--- A player's presets (storage.railbow_tools[player_index]) and what can be done
+--- with them, apart from the GUI: add, copy, delete, select, and the exchange
+--- string's contents.
+---
+--- No game access: the unit tests load this. (Factorio's Lua is 5.2: no math.type.)
+
+--- @class RailBowPreset
+--- @field name string
+--- @field tiles table<integer, string>  # tile name by offset (-10..10, not 0); gaps allowed
+--- @field mode string                  # how a tile's offset is chosen: a key of pattern.METHODS ("vote")
+
+--- @class RailBowSelectionTool
+--- @field presets RailBowPreset[]
+--- @field selected_preset integer       # the one the selection tool lays
+--- @field opened_preset integer|nil     # the one open in the configuration window
+--- @field copied_tile string|nil        # shift + right click on a tile picker copies it
+
+local pattern = require("scripts.pattern")
+
+local presets = {}
+
+--- A known mode, else "vote".
+local function valid_mode(mode)
+    return pattern.METHODS[mode] and mode or "vote"
+end
+
+presets.MIN_OFFSET = -10
+presets.MAX_OFFSET = 10
+
+local function copy_tiles(tiles)
+    local out = {}
+    for d, name in pairs(tiles or {}) do out[d] = name end
+    return out
+end
+
+--- @param name string
+--- @param tiles table<integer, string>|nil
+--- @param mode string|nil  # "vote" unless given
+--- @return RailBowPreset
+function presets.new(name, tiles, mode)
+    return { name = name, tiles = tiles or {}, mode = valid_mode(mode) }
+end
+
+--- A new player's tool: one empty preset, "default", selected.
+--- @return RailBowSelectionTool
+function presets.new_tool()
+    return { presets = { presets.new("default") }, selected_preset = 1, opened_preset = nil, copied_tile = nil }
+end
+
+--- Adds a preset at the end of the list (named "preset_<n>" without a name).
+--- @param tool RailBowSelectionTool
+--- @param tiles table<integer, string>|nil
+--- @param name string|nil
+--- @param mode string|nil
+--- @return integer  # its index
+function presets.add(tool, tiles, name, mode)
+    local index = #tool.presets + 1
+    tool.presets[index] = presets.new(name or ("preset_" .. index), tiles, mode)
+    return index
+end
+
+--- Adds a copy of a preset at the end of the list, named "<name> - copy".
+--- @param tool RailBowSelectionTool
+--- @param index integer
+--- @return integer|nil  # the copy's index (nil: no such preset)
+function presets.copy(tool, index)
+    local preset = tool.presets[index]
+    if not preset then return nil end
+    return presets.add(tool, copy_tiles(preset.tiles), preset.name .. " - copy", preset.mode)
+end
+
+--- Deletes a preset, unless it's the last one. The selected preset stays
+--- selected (by its new index); when it's the one deleted, the one before it is
+--- selected (the first, if it was the first). No preset is open afterwards.
+--- @param tool RailBowSelectionTool
+--- @param index integer
+--- @return boolean  # false: it's the last preset (or there's no such preset)
+function presets.delete(tool, index)
+    local n = #tool.presets
+    if n <= 1 or not tool.presets[index] then return false end
+    table.remove(tool.presets, index)
+    if index <= tool.selected_preset then
+        tool.selected_preset = math.max(1, tool.selected_preset - 1)
+    end
+    tool.opened_preset = nil
+    return true
+end
+
+--- The preset the selection tool lays.
+--- @param tool RailBowSelectionTool
+--- @return RailBowPreset|nil
+function presets.selected(tool)
+    return tool.presets[tool.selected_preset]
+end
+
+--- Repairs a tool from an older version or a broken save: at least one preset,
+--- the selected and open ones existing, every preset with a tiles table.
+--- @param tool RailBowSelectionTool
+function presets.repair(tool)
+    if type(tool.presets) ~= "table" or #tool.presets == 0 then
+        -- (a new list: what was selected or open is gone)
+        tool.presets = { presets.new("default") }
+        tool.selected_preset, tool.opened_preset = 1, nil
+    end
+    for _, preset in ipairs(tool.presets) do
+        if type(preset.tiles) ~= "table" then preset.tiles = {} end
+        if type(preset.name) ~= "string" then preset.name = "preset" end
+        preset.mode = valid_mode(preset.mode)
+    end
+    if not tool.presets[tool.selected_preset] then tool.selected_preset = 1 end
+    if tool.opened_preset and not tool.presets[tool.opened_preset] then tool.opened_preset = nil end
+end
+
+--- A preset's tiles that are usable now: tile prototypes that exist (a tile from
+--- a mod since removed isn't), at a valid offset.
+--- @param tiles table<integer, string>
+--- @param tile_exists fun(name: string): boolean
+--- @return table<integer, string>
+--- @return boolean  # any tile at all
+function presets.usable_tiles(tiles, tile_exists)
+    local out, any = {}, false
+    for d, name in pairs(tiles or {}) do
+        if presets.valid_offset(d) and type(name) == "string" and tile_exists(name) then
+            out[d] = name
+            any = true
+        end
+    end
+    return out, any
+end
+
+--- @param d any
+--- @return boolean
+function presets.valid_offset(d)
+    return type(d) == "number" and d == math.floor(d) and d ~= 0 and d >= presets.MIN_OFFSET and d <= presets.MAX_OFFSET
+end
+
+--- What an exchange string holds (before JSON and encoding): the preset itself,
+--- as 1.2.5 wrote it, so strings shared since then still import.
+--- @param preset RailBowPreset
+--- @return table
+function presets.to_exchange(preset)
+    return { name = preset.name, tiles = copy_tiles(preset.tiles), mode = valid_mode(preset.mode) }
+end
+
+--- The preset an exchange string holds (after decoding and JSON), or why not.
+--- Offsets come back as numbers (JSON makes them strings, or an array's indices);
+--- tiles that don't exist here, or at an offset out of range, are left out.
+--- @param data any
+--- @param tile_exists fun(name: string): boolean
+--- @return RailBowPreset|nil
+--- @return string|nil  # the problem: "not-a-table", "missing-fields"
+--- @return integer     # tiles left out
+function presets.from_exchange(data, tile_exists)
+    if type(data) ~= "table" then return nil, "not-a-table", 0 end
+    if type(data.name) ~= "string" or type(data.tiles) ~= "table" then return nil, "missing-fields", 0 end
+    local tiles, dropped = {}, 0
+    for key, name in pairs(data.tiles) do
+        local d = tonumber(key)
+        if d and presets.valid_offset(d) and type(name) == "string" and tile_exists(name) then
+            tiles[d] = name
+        else
+            dropped = dropped + 1
+        end
+    end
+    return presets.new(data.name, tiles, data.mode), nil, dropped
+end
+
+return presets

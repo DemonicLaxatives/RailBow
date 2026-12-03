@@ -1,32 +1,22 @@
 local gui_elements = require("scripts.gui_elements")
-local util = require("__core__.lualib.util")
+local presets = require("scripts.presets")
 
 local lib = {}
----@param player LuaPlayer
----@param tiles table<integer, string>|nil
----@param preset_name string|nil
-function lib.add_preset(player, tiles, preset_name)
-    local railbow_tool = storage.railbow_tools[player.index]
-    local presets = railbow_tool.presets
-    local n_presets = #presets
 
-    if not tiles then
-        tiles = {}
-    end
+--- @param player LuaPlayer
+--- @return LuaGuiElement
+local function preset_list(player)
+    return player.gui.screen.railbow_window.configuration_flow.selection_frame.preset_list
+end
 
-    if not preset_name then
-        preset_name = "preset_" .. n_presets + 1
-    end
-
-    local new_preset = {
-        name = preset_name,
-        tiles = tiles,
-        mode = "vote"
-    }
-    table.insert(storage.railbow_tools[player.index].presets, new_preset)
-    
-    local list = player.gui.screen.railbow_window.configuration_flow.selection_frame.preset_list
-    gui_elements.preset_selector(list, n_presets + 1)
+--- Adds a preset (empty without tiles) and its row in the list.
+--- @param player LuaPlayer
+--- @param tiles table<integer, string>|nil
+--- @param preset_name string|nil
+--- @param mode string|nil
+function lib.add_preset(player, tiles, preset_name, mode)
+    local index = presets.add(storage.railbow_tools[player.index], tiles, preset_name, mode)
+    gui_elements.preset_selector(preset_list(player), index)
 end
 
 --- @param flow LuaGuiElement
@@ -63,12 +53,14 @@ end
 --- @param index integer
 function lib.change_selected_preset(player, index)
     local railbow_tool = storage.railbow_tools[player.index]
-    local gui_list = player.gui.screen.railbow_window.configuration_flow.selection_frame.preset_list
-    gui_list["preset_flow_" .. railbow_tool.selected_preset].preset_selection.state = false
+    local gui_list = preset_list(player)
+    local old = gui_list["preset_flow_" .. railbow_tool.selected_preset]
+    if old then old.preset_selection.state = false end
     gui_list["preset_flow_" .. index].preset_selection.state = true
     railbow_tool.selected_preset = index
 end
 
+--- Opening a preset (its button toggled on) also selects it; toggling it off closes it.
 --- @param player LuaPlayer
 --- @param index integer
 --- @param toggled boolean
@@ -88,9 +80,11 @@ function lib.change_opened_preset(player, index, toggled)
         lib.open_preset(conflow)
         return
     end
-    
+
     local old_flow = conflow.selection_frame.preset_list["preset_flow_" .. previous_index]
-    old_flow.preset_button.toggled = false
+    if old_flow and previous_index ~= index then
+        old_flow.preset_button.toggled = false
+    end
 
     if not railbow_tool.presets[index].tiles then
         railbow_tool.presets[index].tiles = {}
@@ -101,7 +95,7 @@ function lib.change_opened_preset(player, index, toggled)
 
     frame.header.preset_name.text = railbow_tool.presets[index].name
 
-    for i, element in pairs(frame.table.children) do
+    for _, element in pairs(frame.table.children) do
         if string.find(element.name, "tile_selector_") then
             local index_ = tonumber(element.name:match("([+-]?%d+)$"))
             if index_ then
@@ -116,112 +110,102 @@ function lib.change_opened_preset(player, index, toggled)
             end
         end
     end
-
 end
 
+--- Deletes the open preset (never the last one).
+--- @param player LuaPlayer
 function lib.delete_preset(player)
     local railbow_tool = storage.railbow_tools[player.index]
     local opened_preset = railbow_tool.opened_preset
-    local selected_preset = railbow_tool.selected_preset
-    local presets = railbow_tool.presets
-    local n_presets = #presets
+    if not opened_preset then return end
 
-    if n_presets == 1 then
+    if #railbow_tool.presets == 1 then
         player.print("You can't delete the last preset.")
         return
     end
 
-    table.remove(presets, opened_preset)
-    if opened_preset <= selected_preset then
-        if selected_preset == 1 then
-            railbow_tool.selected_preset = 1
-        else
-            railbow_tool.selected_preset = selected_preset - 1
-        end
-    end
-
-    railbow_tool.opened_preset = nil
+    presets.delete(railbow_tool, opened_preset)
     lib.close_preset(player)
-
-    gui_elements.populate_preset_list(player.gui.screen.railbow_window.configuration_flow.selection_frame.preset_list)
+    gui_elements.populate_preset_list(preset_list(player))
 end
 
+--- Adds a copy of the open preset.
+--- @param player LuaPlayer
 function lib.copy_preset(player)
     local railbow_tool = storage.railbow_tools[player.index]
     local opened_preset = railbow_tool.opened_preset
     if not opened_preset then return end
-    local presets = railbow_tool.presets
-    local n_presets = #presets
-
-    local new_preset = {
-        name = presets[opened_preset].name .. " - copy",
-        tiles = util.table.deepcopy(presets[opened_preset].tiles),
-        mode = "vote"
-    }
-
-    table.insert(presets, new_preset)
-    gui_elements.preset_selector(player.gui.screen.railbow_window.configuration_flow.selection_frame.preset_list, n_presets + 1)
+    local index = presets.copy(railbow_tool, opened_preset)
+    if index then
+        gui_elements.preset_selector(preset_list(player), index)
+    end
 end
 
+--- Clicks on a tile picker: right click clears it; shift + right click copies its
+--- tile, shift + left click pastes the copied tile.
+--- @return boolean  # the window needs redrawing
 function lib.tile_selector_clicked(event)
     local element = event.element
     local player_index = event.player_index
     local player = game.get_player(player_index)
-    if not player then return end
-    if not element.name:find("tile_selector_") then return end
+    if not player then return false end
+    if not element.name:find("tile_selector_") then return false end
 
     local index = tonumber(element.name:match("([+-]?%d+)$"))
-    if not index then return end
+    if not index then return false end
 
     local railbow_tool = storage.railbow_tools[player_index]
+    local preset = railbow_tool.presets[railbow_tool.opened_preset]
+    if not preset then return false end
     local window = player.gui.screen.railbow_window
     local frame = window.configuration_flow.tile_selection_frame
     local selector = frame.table["tile_selector_" .. index]
     if event.shift then
         if event.button == defines.mouse_button_type.right then
-            railbow_tool.copied_tile = railbow_tool.presets[railbow_tool.opened_preset].tiles[index]
+            railbow_tool.copied_tile = preset.tiles[index]
             selector.elem_value = railbow_tool.copied_tile
         elseif event.button == defines.mouse_button_type.left then
             if railbow_tool.copied_tile then
-                railbow_tool.presets[railbow_tool.opened_preset].tiles[index] = railbow_tool.copied_tile
+                preset.tiles[index] = railbow_tool.copied_tile
                 selector.elem_value = railbow_tool.copied_tile
                 return true
             end
         end
     else
         if event.button == defines.mouse_button_type.right then
-            railbow_tool.presets[railbow_tool.opened_preset].tiles[index] = nil
+            preset.tiles[index] = nil
             selector.elem_value = nil
         end
     end
     return false
 end
 
+--- Adds the preset in the import window's text box.
 --- @param player LuaPlayer
+--- @return boolean  # imported
 function lib.import_preset(player)
     local import_string = player.gui.screen.import_string_window.import_string_flow.import_string_input.text
     local json = helpers.decode_string(import_string)
     if not json then
         player.print("[color=red]Error: Invalid import string, not a json.[/color]")
-        return
+        return false
     end
-    local preset = helpers.json_to_table(json)
+    local preset, problem, dropped = presets.from_exchange(helpers.json_to_table(json), function(name)
+        return prototypes.tile[name] ~= nil
+    end)
     if not preset then
-        player.print("[color=red]Error: Invalid import string, not a table.[/color]")
-        return
-    end
-    if not preset.name or not preset.tiles then
-        player.print("[color=red]Error: Invalid import string, missing fields.[/color]")
-        return
-    end
-    local tiles = {}
-    for i, tile in pairs(preset.tiles) do
-        j = tonumber(i)
-        if j then
-            tiles[j] ="invalid" --- tile
+        if problem == "not-a-table" then
+            player.print("[color=red]Error: Invalid import string, not a table.[/color]")
+        else
+            player.print("[color=red]Error: Invalid import string, missing fields.[/color]")
         end
+        return false
     end
-    lib.add_preset(player, tiles, preset.name)
+    if dropped > 0 then
+        player.print("[color=red]Error: Invalid tile in preset, defaulting to nil.[/color]")
+    end
+    lib.add_preset(player, preset.tiles, preset.name, preset.mode)
+    return true
 end
 
 return lib

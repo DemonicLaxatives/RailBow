@@ -1,71 +1,23 @@
 local handler = require("__core__.lualib.event_handler")
 local mod_gui = require("mod-gui")
+local presets = require("scripts.presets")
 
---- @class IterationState
---- @field n_steps integer
---- @field last_step integer
---- @field calculation_complete boolean
+-- storage.railbow_tools: RailBowSelectionTool by player index (scripts/presets.lua)
+-- storage.railbow_calculation_queue: RailBowCalculation[] (scripts/selection.lua)
 
---- @class MaskCalculation
---- @field tiles table<integer, string>
---- @field tiles_min integer
---- @field tiles_max integer
---- @field rails LuaEntity[]
---- @field drive_directions table<integer, integer>
---- @field p0 [integer, integer]
---- @field tile_map table<integer, table<integer, table<integer, number>>>
---- @field tile_array [integer, integer][]
---- @field iteration_state IterationState
-
---- @class TileCalculation
---- @field instant_build boolean
---- @field iteration_state IterationState
-
---- @class RailBowCalculation
---- @field player_index integer
---- @field inventory LuaInventory
---- @field mask_calculation MaskCalculation
---- @field tile_calculation TileCalculation
-
---- @class RailBowConfig
---- @field name string
---- @field tiles table<integer, string>
-
---- @class RailBowSelectionTool
---- @field presets RailBowConfig[]
---- @field selected_preset integer
---- @field opened_preset integer|nil
---- @field copied_tile string|nil
-
-local function initialize_global(player)
-    if not player then
-        return
-    end
-
-    if not storage.railbow_tools[player.index] then
-        local init_tiles = {}
-        for i = -8, 8 do
-            if i ~= 0 then
-                init_tiles[i] = nil
-            end
-        end
-
-        --- @type RailBowConfig
-        local init_config = {
-            name = "default",
-            tiles = init_tiles,
-            mode = "vote"
-        }
-
-        storage.railbow_tools[player.index] = {
-            presets = {init_config},
-            selected_preset = 1,
-            opened_preset = nil,
-            copied_tile = nil
-        }
+--- @param player LuaPlayer|nil
+local function initialize_player(player)
+    if not player then return end
+    local tool = storage.railbow_tools[player.index]
+    if tool then
+        presets.repair(tool)
+    else
+        storage.railbow_tools[player.index] = presets.new_tool()
     end
 end
 
+--- The RailBow button in the top-left mod button bar.
+--- @param player LuaPlayer|nil
 local function create_button(player)
     if not player then return end
     local button_flow = mod_gui.get_button_flow(player)
@@ -74,35 +26,54 @@ local function create_button(player)
             type = "sprite-button",
             name = "railbow_button",
             sprite = "item/railbow-selection-tool",
-            tooltip = {"tooltips.railbow-open-gui"}, 
-            style=mod_gui.button_style
+            tooltip = {"tooltips.railbow-open-gui"},
+            style = mod_gui.button_style
         }
     end
 end
 
 local function on_player_created(e)
     local player = game.get_player(e.player_index)
-    initialize_global(player)
+    initialize_player(player)
     create_button(player)
 end
 
+--- A removed player's tool goes, and so do their calculations.
 local function on_player_removed(e)
     storage.railbow_tools[e.player_index] = nil
-    for i, data in pairs(storage.railbow_calculation_queue) do
-        if data.player_index == e.player_index then
-            table.remove(storage.railbow_calculation_queue, i)
+    local queue = storage.railbow_calculation_queue
+    for i = #queue, 1, -1 do
+        if queue[i].player_index == e.player_index then
+            table.remove(queue, i)
         end
     end
 end
 
 local function on_init()
-    --- @type table<integer, RailBowSelectionTool>
     storage.railbow_tools = {}
-    --- @type RailBowCalculation[]
     storage.railbow_calculation_queue = {}
-    
     for _, player in pairs(game.players) do
-        initialize_global(player)
+        initialize_player(player)
+        create_button(player)
+    end
+end
+
+--- After an update (or any mod change): calculations still queued are dropped
+--- (an older version's are in another format; they take moments to redo), and
+--- every player's tool is checked.
+local function on_configuration_changed()
+    storage.railbow_tools = storage.railbow_tools or {}
+    for _, calculation in pairs(storage.railbow_calculation_queue or {}) do
+        -- (up to 1.2.5, each held a script inventory)
+        local inventory = calculation.inventory
+        if inventory and inventory.valid then inventory.destroy() end
+    end
+    storage.railbow_calculation_queue = {}
+    for _, tool in pairs(storage.railbow_tools) do
+        presets.repair(tool)
+    end
+    for _, player in pairs(game.players) do
+        initialize_player(player)
         create_button(player)
     end
 end
@@ -110,6 +81,7 @@ end
 local control = {}
 
 control.on_init = on_init
+control.on_configuration_changed = on_configuration_changed
 
 control.events = {
     [defines.events.on_player_created] = on_player_created,
@@ -122,4 +94,5 @@ handler.add_libraries({
     require("scripts.selection"),
     require("scripts.gui"),
     require("scripts.calculator"),
+    require("scripts.dev"),
 })

@@ -2,10 +2,20 @@
 Version: 0.0.0
   Changes:
     - Updated for Factorio 2.1.
+    - An exchange string that can't be imported leaves the import window open, with the string.
+    - Calculations still in progress are dropped when the mod is updated or other mods change.
   Features:
-    - Support for the Naked Rails mod: its naked and sleepy rails can be selected with the RailBow selection tool.
+    - Rails from other mods, such as Naked Rails, can be selected and get tiles.
   Bugfixes:
-    - Fixed a crash when the selection held only rail signals.
+    - Fixed importing a preset: every tile came out empty.
+    - Fixed a crash when the selection held only rail signals, and selections queued after it never being built.
+    - Fixed a crash when a selected rail was removed before its tiles were laid.
+    - Fixed a crash when a preset held a tile from a mod that has since been removed.
+    - Fixed a crash when pressing the export or import button while its window was already open.
+    - Fixed removing a player leaving some of their calculations in the queue.
+    - Fixed every selection leaving an unused inventory behind in the save.
+    - Fixed tile ghosts not being built in forced mode since the update for Factorio 2.0.
+    - Fixed other mods' GUI elements with the same names changing RailBow's presets.
 ---------------------------------------------------------------------------------------------------
 Version: 1.2.5
 Date: 2024-11-10

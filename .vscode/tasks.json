@@ -1,5 +1,5 @@
 {
-    // Terminal > Run Task... (Ctrl+Shift+B runs the game).
+    // Terminal > Run Task... (test tasks also under Run Test Task; Ctrl+Shift+B runs the game).
     // Status bar buttons: options.statusbar, for the Tasks extension (actboy168.tasks).
     "version": "2.0.0",
     "options": {
@@ -30,6 +30,89 @@
                 "reveal": "silent",
                 "panel": "dedicated"
             },
+            "problemMatcher": []
+        },
+        {
+            "label": "Test: all (unit, game, migration)",
+            "options": {
+                "statusbar": {
+                    "label": "$(beaker) All tests",
+                    "detail": "Unit tests, every game scenario, the save migration"
+                }
+            },
+            "type": "shell",
+            "command": "tests/run_all.sh",
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Test: unit",
+            "options": {
+                "statusbar": {
+                    "label": "$(beaker) Unit",
+                    "detail": "Unit tests (no game)"
+                }
+            },
+            "type": "shell",
+            "command": "tests/unit/run_all.sh",
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            "label": "Test: game scenario",
+            "options": {
+                "statusbar": {
+                    "label": "$(beaker) Scenario",
+                    "detail": "One game scenario: pick it and the extra mods"
+                }
+            },
+            "type": "shell",
+            "command": "tests/run.sh ${input:scenario} ${input:dlc}",
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            "label": "Test: save migration",
+            "options": {
+                "statusbar": {
+                    "label": "$(beaker) Migration",
+                    "detail": "A save as 1.2.5 left it loads with this version"
+                }
+            },
+            "type": "shell",
+            "command": "tests/migrate-save.sh",
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            "label": "Test: lint (type check, locale keys)",
+            "options": {
+                "statusbar": {
+                    "label": "$(checklist) Lint",
+                    "detail": "Type check and locale keys"
+                }
+            },
+            "type": "shell",
+            // LUALS and LUALS_LIBRARY as set, else the language server bundled with the Lua
+            // extension and the newest API stubs FMTK made for a workspace (they hold factorio/)
+            "command": "[ -n \"$LUALS\" ] || export LUALS=\"$(ls -d \"$HOME\"/.vscode/extensions/sumneko.lua-*/server/bin/lua-language-server | sort -V | tail -1)\"; [ -n \"$LUALS_LIBRARY\" ] || export LUALS_LIBRARY=\"$(ls -dt \"$HOME\"/.config/Code/User/workspaceStorage/*/justarandomgeek.factoriomod-debug/sumneko-3rd | head -1)\"; tests/lint/check.sh && python3 tests/lint/locale_keys.py",
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            "label": "Test: lint scripts (pytest)",
+            "options": {
+                "statusbar": {
+                    "label": "$(beaker) Pytest",
+                    "detail": "The lint scripts' tests"
+                }
+            },
+            "type": "shell",
+            "command": "uv run pytest -q tests/lint",
+            "group": "test",
             "problemMatcher": []
         },
         {
@@ -70,6 +153,38 @@
         }
     ],
     "inputs": [
+        {
+            "id": "scenario",
+            "type": "pickString",
+            "description": "Game test scenario",
+            "options": [
+                "smoke",
+                "gui",
+                "build",
+                "tracks"
+            ],
+            "default": "smoke"
+        },
+        {
+            "id": "dlc",
+            "type": "pickString",
+            "description": "Extra mods",
+            "options": [
+                {
+                    "label": "base only",
+                    "value": ""
+                },
+                {
+                    "label": "elevated-rails (tracks needs it)",
+                    "value": "elevated-rails"
+                },
+                {
+                    "label": "space-age, quality, elevated-rails",
+                    "value": "space-age quality elevated-rails"
+                }
+            ],
+            "default": ""
+        },
         {
             "id": "version",
             "type": "promptString",

@@ -12,18 +12,21 @@ This README is for working on the mod.
 
 ```
 info.json, control.lua, data.lua, ...   the mod (see docs/DEVELOPMENT.md, Layout)
-scripts/          runtime code: selection, calculation queue, tile masks, GUI
+scripts/          runtime code: selection, calculation queue, tile pattern and masks,
+                  presets, GUI
 prototypes/       the selection tool, its shortcut and custom input
 locale/en/        texts; every key commented (see docs/DEVELOPMENT.md, Locale)
 migrations/       save upgrades
 graphics/         icons
 python_scripts/   the notebook that generates scripts/masks/
-docs/             DEVELOPMENT.md (how it's laid out), ROADMAP.md (what's next)
+tests/            unit tests (plain Lua), game test scenarios, lint
+docs/             DEVELOPMENT.md (how it works, testing), ROADMAP.md (what's next)
 mod-portal/       the mod portal page: description, FAQ, summary, images (with
                   their order and portal ids)
 pyproject.toml    pins the release tooling, fmr (factorio-mod-release), and its settings
-.github/          release and portal workflows
-.vscode/          tasks: run the game, bump the version, push portal and release tags
+.github/          CI, release and portal workflows
+.vscode/          tasks: run the game, the tests, bump the version, push portal and
+                  release tags
 ```
 
 [CLAUDE.md](CLAUDE.md) holds project rules for AI assistants (and people).
@@ -33,9 +36,34 @@ pyproject.toml    pins the release tooling, fmr (factorio-mod-release), and its 
 Link or copy the repository into your Factorio mods folder as `RailBow` and
 enable it. The VS Code task "Run Factorio" (Ctrl+Shift+B) starts the game from
 `~/Games/factorio/bin/x64/factorio`; change `FACTORIO` in `.vscode/tasks.json` if
-yours is elsewhere. The repository files (`docs/`, `mod-portal/`,
+yours is elsewhere. The repository files (`tests/`, `docs/`, `mod-portal/`,
 `python_scripts/`, `pyproject.toml`, `CLAUDE.md`, ...) don't belong in a release
 zip, and `.gitattributes` keeps them out.
+
+## Tests
+
+```sh
+tests/unit/run_all.sh            # unit tests: plain Lua 5.4, no game needed
+tests/run.sh <scenario> [mods]   # one game scenario headless (smoke, gui, build,
+                                 # tracks; mods: elevated-rails quality space-age;
+                                 # tracks needs elevated-rails)
+tests/run_all.sh                 # everything: unit tests, every scenario (some also
+                                 # with the DLC), the save migration test
+tests/lint/check.sh              # type check with the Lua language server and the API stubs
+python3 tests/lint/locale_keys.py   # every locale key the code names exists
+uv run pytest tests/lint         # the lint scripts' tests
+```
+
+CI (`.github/workflows/ci.yml`) runs the unit tests, the lint and the Python tests
+on pushes to `main` and on pull requests. For the lint locally: `LUALS=` the
+`lua-language-server` binary (the VS Code extension has one), `LUALS_LIBRARY=` a
+folder made with `npx factoriomod-debug luals-addon --online 2.1.25 <folder>` (the
+VS Code task finds both on its own).
+
+The game tests need a local Factorio 2.1 (`FACTORIO=/path/to/bin/x64/factorio`,
+default `~/Games/factorio/bin/x64/factorio`) and run in a throwaway config and mod
+folder, so they don't touch your game. See docs/DEVELOPMENT.md, Testing, for what
+each test checks and how to add one.
 
 ## Releasing
 
@@ -57,8 +85,9 @@ steps 2 and 3.
 The release workflow (`.github/workflows/release.yml`) then validates the tag and
 the repository, builds `RailBow_X.Y.Z.zip` (`git archive`, leaving out what
 `.gitattributes` marks `export-ignore`; the same bytes locally and in CI),
-validates the zip, makes a GitHub release with the changelog section as notes,
-and uploads the zip to the mod portal.
+validates the zip, runs the unit tests and the lint on the unpacked zip, makes a
+GitHub release with the changelog section as notes, and uploads the zip to the
+mod portal. Run `tests/run_all.sh` before tagging: the game tests stay local.
 
 To try it locally: `uv run fmr package --out dist` and
 `uv run fmr validate --tag vX.Y.Z --zip dist/RailBow_X.Y.Z.zip`.

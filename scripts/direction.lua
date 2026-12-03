@@ -171,18 +171,7 @@ local function calculate_rail_segments(entities)
     return result
 end
 
---- @enum drive_directions
-local DRIVE_DIRECTIONS = {
-    normal = 1,
-    reversed = 2,
-    omnidirectional = 3
-}
-
-local drive_direction_functions = {
-    [DRIVE_DIRECTIONS.normal] = function(d) return d end,
-    [DRIVE_DIRECTIONS.reversed] = function(d) return - d end,
-    [DRIVE_DIRECTIONS.omnidirectional] = function(d) return math.abs(d) end
-}
+local DRIVE_DIRECTIONS = require("scripts.pattern").DRIVE
 
 local function get_rail_drive_direction(rail, segments)
     local state_front = segments[get_segment_id(get_rail_segment(rail, defines.rail_direction.front))]
@@ -197,12 +186,16 @@ local function get_rail_drive_direction(rail, segments)
     return DRIVE_DIRECTIONS.omnidirectional
 end
 
+--- How each rail is driven over, as far as the given signals tell (only signals
+--- in the selection count): the rails' DriveDirection, in the order of `rails`.
+--- @param signals LuaEntity[]
+--- @param rails LuaEntity[]
+--- @return DriveDirection[]
 local function get_all_rail_drive_directions(signals, rails)
     local segments = calculate_rail_segments(signals)
     local result = {}
-    for _, rail in ipairs(rails) do
-        local direction = get_rail_drive_direction(rail, segments)
-        result[rail.unit_number] = direction
+    for i, rail in ipairs(rails) do
+        result[i] = get_rail_drive_direction(rail, segments)
     end
     return result
 end
@@ -210,6 +203,5 @@ end
 local drive_directions = {}
 
 drive_directions.get_all = get_all_rail_drive_directions
-drive_directions.mapper = drive_direction_functions
 
 return drive_directions

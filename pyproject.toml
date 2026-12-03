@@ -20,4 +20,5 @@ factorio-mod-release = { git = "https://github.com/DemonicLaxatives/factorio-mod
 [dependency-groups]
 dev = [
     "factorio-mod-release",
+    "pytest>=9.2.0",
 ]

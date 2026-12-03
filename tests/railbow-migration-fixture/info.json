@@ -1,0 +1,13 @@
+{
+  "name": "railbow-migration-fixture",
+  "version": "0.0.1",
+  "title": "RailBow migration test fixture",
+  "author": "DemonicLaxatives",
+  "factorio_version": "2.1",
+  "dependencies": [
+    "base",
+    "RailBow",
+    "railbow-test"
+  ],
+  "description": "Used by tests/migrate-save.sh only. Not for release."
+}
