@@ -97,13 +97,13 @@ local function fill_tiles(grid, player)
     local tiles = preset and preset.tiles or {}
     for d = presets.MIN_OFFSET, presets.MAX_OFFSET do
         if d == 0 then
-            -- (a button that does nothing, so it shows bright and has a tooltip)
             grid.add {
                 type = "sprite-button",
                 name = "tile_arrow",
                 sprite = "utility/indication_arrow",
                 style = "slot_button",
-                tooltip = { "tooltips.railbow-gui-arrow" },
+                tooltip = { "", { "tooltips.railbow-gui-arrow" }, "\n", { "tooltips.railbow-swap-sides" } },
+                tags = { group = "preset", action = "swap_sides" },
             }
         else
             grid.add {

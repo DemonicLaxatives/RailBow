@@ -40,6 +40,22 @@ do
     h.equal(#presets.new_tool(function() return true end).presets, 8, "built-ins: color-coding's too, with its tiles")
 end
 
+-- Swapping sides: the tiles mirrored, left side first becomes right side first.
+do
+    local preset = presets.new("p", { [-3] = "concrete", [1] = "stone-path", [2] = "concrete" }, "left")
+    presets.swap_sides(preset)
+    h.equal(preset.tiles[3], "concrete", "swap: left to right")
+    h.equal(preset.tiles[-1], "stone-path", "swap: right to left")
+    h.equal(preset.tiles[-3], nil, "swap: the old place empty")
+    h.equal(h.count(preset.tiles), 3, "swap: as many tiles")
+    h.equal(preset.mode, "right", "swap: right side first")
+    presets.swap_sides(preset)
+    h.equal(preset.mode, "left", "swap: and back")
+    local nearest = presets.new("n", {}, "nearest")
+    presets.swap_sides(nearest)
+    h.equal(nearest.mode, "nearest", "swap: nearest stays")
+end
+
 -- Adding: at the end, "Preset <n>" unless named.
 do
     local tool = presets.new_tool()

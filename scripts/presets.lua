@@ -116,6 +116,17 @@ function presets.delete(tool, index)
     return true
 end
 
+--- Swaps a preset's sides: the left of travel's tiles go to the right and back,
+--- and "left side first" becomes "right side first" (so it lays as before, for
+--- trains going the other way).
+--- @param preset RailBowPreset
+function presets.swap_sides(preset)
+    local swapped = {}
+    for d, name in pairs(preset.tiles) do swapped[-d] = name end
+    preset.tiles = swapped
+    preset.mode = ({ left = "right", right = "left" })[preset.mode] or preset.mode
+end
+
 --- Selects a preset (the one the tool lays and the window shows).
 --- @param tool RailBowSelectionTool
 --- @param index integer

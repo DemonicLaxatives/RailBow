@@ -124,6 +124,15 @@ function actions.preset.set_mode(player, element)
     string_window.refresh(player)
 end
 
+--- The arrow between the pickers: swap the selected preset's sides.
+function actions.preset.swap_sides(player)
+    local preset = presets.selected(tool_of(player))
+    if not preset then return end
+    presets.swap_sides(preset)
+    main_window.refresh(player)
+    string_window.refresh(player)
+end
+
 --- The manager's arrows: move a preset up or down.
 function actions.preset.move(player, element)
     local tags = element.tags

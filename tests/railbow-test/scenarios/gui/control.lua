@@ -158,6 +158,18 @@ step("where sides meet: the mode drop-down sets the selected preset's mode", fun
   equal(flow.tool().presets[2].mode, "left", "left side first")
 end)
 
+step("the arrow swaps the sides", function()
+  equal(el("tile_selector_3").elem_value, "stone-path", "right 3 before")
+  dev("click", P, "tile_arrow")
+  equal(flow.tool().presets[2].tiles[-3], "stone-path", "now left 3")
+  equal(el("tile_selector_-3").elem_value, "stone-path", "the picker shows it")
+  equal(el("tile_selector_3").elem_value, nil, "right 3 empty")
+  equal(el("preset_mode").selected_index, 3, "left side first became right side first")
+  dev("click", P, "tile_arrow")
+  equal(el("tile_selector_3").elem_value, "stone-path", "and back")
+  equal(el("preset_mode").selected_index, 2, "left side first again")
+end)
+
 step("rename: a name field in place of the drop-down; Enter renames", function()
   dev("click", P, "preset_rename")
   check(not el("preset_dropdown"), "no drop-down while renaming")

@@ -14,7 +14,6 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - GUI refinements
   - make it look just generally nicer
-- swap the sides of a preset, by clicking on the direcion of travel element, flip it upside down
 - make user settings window
   - move the cover tiles priority list to it
   - move the instant build toggle to it, and make it a debug only option, not in the final release

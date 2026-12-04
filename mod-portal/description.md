@@ -40,7 +40,8 @@ Select your rails and RailBow lays tiles alongside them: rainbows, hazard stripe
     - click a picker to choose its tile;
     - right click clears it;
     - Shift + right click copies its tile, Shift + left click pastes it;
-    - click it holding a deconstruction planner for "Remove tiles": the floor at that distance is taken away.
+    - click it holding a deconstruction planner for "Remove tiles": the floor at that distance is taken away;
+    - click the arrow to swap the sides.
 
     "Where sides meet" below the pickers decides what happens where one rail's left side meets another's right.
 
