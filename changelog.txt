@@ -10,7 +10,7 @@ Version: 0.0.0
     - The delete button is greyed out for the last preset, instead of a chat message.
     - Import messages, and the names given to new and copied presets, can be translated. New presets are named "Preset 2", ... and a new player's first one "Default".
     - The tile pickers are labelled with their side of the rail and their distance from it.
-    - Shift + drag with the selection tool no longer selects anything (it did nothing).
+    - Shift + drag with the selection tool is a force selection: where the ground can't take a tile (water, lava, ...), cover (landfill, foundation, ...) is laid first. A "Cover tiles" per player setting picks which, in order.
     - All the tiles (or ghosts) a selection lays are one undo item, however long they take and whatever you do meanwhile.
     - "Work per tick" replaces the rail and tile calculations per tick settings: one budget for each tick's work, shared equally between the players with selections being worked on, so one player's big selection no longer holds up everyone else's. A small selection is done in a tick.
     - Where two rails weigh the same on a tile, the nearer band, then the right side, gets it, instead of whichever rail was added first.

@@ -48,7 +48,7 @@ Select your rails and RailBow lays tiles alongside them: rainbows, hazard stripe
 
 4. **Get the selection tool** from the shortcut bar, or bind a key to "Get RailBow selection tool" in the controls settings.
 
-5. **Select rails** by dragging over them. Include the rail signals to tell RailBow which way trains go; without signals, the track counts as two-way.
+5. **Select rails** by dragging over them. Include the rail signals to tell RailBow which way trains go; without signals, the track counts as two-way. **Shift + drag** to also lay cover (landfill, foundation, ...) first where the ground can't take a tile, such as water.
 
 ## Sharing presets
 
@@ -59,4 +59,5 @@ Select your rails and RailBow lays tiles alongside them: rainbows, hazard stripe
 ## Settings
 
 - **Work per tick** (map): how much RailBow does each tick. Higher is faster, but can cause lag.
+- **Cover tiles** (per player): which cover shift + drag lays, in order, as item names separated by commas (such as `landfill, foundation`). Left blank, each ground gets its own (landfill on water, ...).
 - **Instant build** (per player): set tiles at once instead of placing ghosts, when you're in cheat mode, the map editor or god mode.

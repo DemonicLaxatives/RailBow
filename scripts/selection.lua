@@ -17,6 +17,7 @@ local signal_types = {
 --- @field instant_build boolean          # set the tiles, rather than build tile ghosts
 --- @field tiles table<integer, string>   # the selected preset's (usable) tiles, as they were
 --- @field mode string                    # and its mode (pattern.MODES)
+--- @field cover string[]|nil              # a force selection: the player's cover items (empty: the defaults); nil: none laid
 --- @field rails LuaEntity[]
 --- @field rail_cost number               # their work (pattern.rail_cost), for the loading bar
 --- @field rail_cost_done number          # so far
@@ -44,10 +45,24 @@ local function builds_instantly(player)
         or player.controller_type == defines.controllers.god
 end
 
+--- The player's "Cover tiles" setting: item names, in order (unknown ones and
+--- those that place no tile left out).
+--- @param player LuaPlayer
+--- @return string[]
+local function cover_items(player)
+    local out = {}
+    for name in tostring(player.mod_settings["railbow-cover-tiles"].value):gmatch("[^,%s]+") do
+        local item = prototypes.item[name]
+        if item and item.place_as_tile_result then out[#out + 1] = name end
+    end
+    return out
+end
+
 --- @param player LuaPlayer
 --- @param entities LuaEntity[]
+--- @param force boolean|nil  # a force selection (shift + drag): cover where the ground can't take a tile
 --- @return RailBowCalculation|nil  # nil: nothing to do (no rails, or no tiles in the preset)
-local function set_up_calculation(player, entities)
+local function set_up_calculation(player, entities, force)
     local tool = storage.railbow_tools[player.index]
     local preset = tool and presets.selected(tool)
     if not preset then return end
@@ -77,6 +92,7 @@ local function set_up_calculation(player, entities)
         instant_build = builds_instantly(player),
         tiles = tiles,
         mode = preset.mode,
+        cover = force and cover_items(player) or nil,
         rails = rails,
         rail_cost = rail_cost,
         rail_cost_done = 0,
@@ -91,12 +107,13 @@ local function set_up_calculation(player, entities)
     return calculation
 end
 
---- @param e EventData.on_player_selected_area
-local function on_player_selected_area(e)
+--- @param e EventData.on_player_selected_area|EventData.on_player_alt_selected_area
+--- @param force boolean|nil
+local function on_selected(e, force)
     if e.item ~= "railbow-selection-tool" then return end
     local player = game.get_player(e.player_index)
     if not player then return end
-    set_up_calculation(player, e.entities)
+    set_up_calculation(player, e.entities, force)
 end
 
 local selection = {}
@@ -104,7 +121,9 @@ local selection = {}
 selection.built_position = built_position
 
 selection.events = {
-    [defines.events.on_player_selected_area] = on_player_selected_area,
+    [defines.events.on_player_selected_area] = function(e) on_selected(e) end,
+    -- (shift + drag: a force selection)
+    [defines.events.on_player_alt_selected_area] = function(e) on_selected(e, true) end,
 }
 
 return selection

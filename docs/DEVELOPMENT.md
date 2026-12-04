@@ -4,7 +4,7 @@
 
 ```
 info.json, changelog.txt, thumbnail.png, LICENSE   what the game and the portal read
-settings.lua            mod settings: work per tick (map),
+settings.lua            mod settings: work per tick (map), cover tiles,
                         instant build (per player)
 data.lua                loads prototypes/
 prototypes/             the selection tool (item.lua: selects rails and signals by
@@ -21,6 +21,7 @@ scripts/progress.lua    the work: costs, sharing a tick's budget, how far a
                         calculation has got (no game access: unit tested)
 scripts/names.lua       the names RailBow gives presets, from the locale
 scripts/undo.lua        keeps a calculation's tiles in one undo item (from Bézierio)
+scripts/cover.lua       what goes under a tile the ground can't take (from Bézierio)
 scripts/preset_blueprint.lua  presets as blueprints and a book, and back (see The windows)
 scripts/direction.lua   which way trains go over each rail, from the signals
                         (adapted from Train Signal Visualizer, MIT)
@@ -59,6 +60,16 @@ preset's tiles, the rails, how each rail is driven over (`direction.lua`, from
 the signals in the selection only), and whether to build instantly: the per
 player setting, and only in cheat mode, the map editor or god mode; otherwise
 tile ghosts.
+
+**Force selection** (shift + drag, the tool's alt_select). The same, but where
+the ground can't take a tile (concrete on water), cover goes first
+(`scripts/cover.lua`, from Bézierio, all from the prototypes): the player's
+"Cover tiles" setting (item names, in order), then the ground's
+`default_cover_tile`, then any tile item by order; only foundations under a
+floor, at most two layers. Cover is laid as ghosts with the tile's ghost on it,
+or set first with instant build; a tile nothing covers is left out. A normal
+selection is as before: ghosts skip such places, instant build sets the tile
+anyway. (No super force: for tiles it would be the same.)
 
 **Offsets and sides.** Negative offsets go on the left of the direction of
 travel, positive on the right (the arrow in the window). On a rail trains can
@@ -248,7 +259,9 @@ offers hooks that do what the engine does and raise the mod's real handlers:
   a book and back through the import button, the preset manager, the status line
   and loading bar, closing.
 - `build`: the sides by signal direction (chain signals too), gaps, ghosts or
-  instant (cheat mode, the setting, the editor), empty presets, removed tiles,
+  instant (cheat mode, the setting, the editor), cover (water left alone
+  normally; shift + drag: landfill ghosts, or set; the setting's foundation with
+  Space Age), empty presets, removed tiles,
   signals alone, the queue, work per tick (a small selection in one tick, rails
   and tiles paced), one undo item per calculation (instant and ghosts, with
   another action in between), the null tile (offered by the pickers, the floor

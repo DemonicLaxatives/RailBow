@@ -28,11 +28,12 @@ data:extend({
       entity_type_filters = filter
     },
 
-    -- (shift + drag does nothing: the game requires an alt_select)
+    -- (shift + drag: a force selection, cover laid where the ground can't take a tile)
     alt_select = {
-      border_color = { r = 0.5, g = 0.5, b = 0.5 },
-      cursor_box_type = "not-allowed",
-      mode = "nothing",
+      border_color = { r = 1, g = 0.8, b = 0 },
+      cursor_box_type = "train-visualization",
+      mode = "any-entity",
+      entity_type_filters = filter
     },
 
     stack_size = 1,

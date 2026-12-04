@@ -305,6 +305,63 @@ step("  (marked)", function(player)
   flow.set_preset(flow.sides("concrete", "stone-path"))
 end)
 
+-- Cover: water east of a line at x = -25 (x -23 .. -16, clear of the rail).
+-- A normal selection leaves it; shift + drag (a force selection) lays landfill
+-- first, as ghosts or instantly; the "Cover tiles" setting is followed.
+local function water_beside(y0)
+  local tiles = {}
+  for x = -23, -16 do for y = y0, y0 + ROWS - 1 do tiles[#tiles + 1] = { name = "water", position = { x, y } } end end
+  surface.set_tiles(tiles)
+end
+local WATER_TILES = 8 * ROWS
+local function water_area(y0) return { { -23, y0 }, { -15, y0 + ROWS } } end
+step("cover: a normal selection with ghosts leaves water alone", function(player)
+  player.cheat_mode = false
+  water_beside(-100)
+  dev("select", P, line(-25, -100))
+end, "idle")
+
+step("  (no ghosts on the water)", function()
+  equal(surface.count_entities_filtered { area = water_area(-100), type = "tile-ghost" }, 0, "none")
+  check((flow.ghost_counts(surface, east(-25, -100))["stone-path"] or 0) > 0, "on the ground beside it, yes")
+end)
+
+step("cover: shift + drag with ghosts: landfill ghosts first, the tiles on them", function()
+  water_beside(-70)
+  dev("select", P, line(-25, -70), nil, true)
+end, "idle")
+
+step("  (landfill and stone path ghosts on the water)", function()
+  local ghosts = flow.ghost_counts(surface, water_area(-70))
+  equal(ghosts["landfill"], WATER_TILES, "landfill")
+  equal(ghosts["stone-path"], WATER_TILES, "stone path")
+end)
+
+step("cover: shift + drag, instant: the tiles on landfill", function(player)
+  player.cheat_mode = true
+  water_beside(-40)
+  dev("select", P, line(-25, -40), nil, true)
+end, "idle")
+
+step("  (stone path, landfill under it)", function()
+  equal(flow.tile_counts(surface, water_area(-40))["stone-path"], WATER_TILES, "stone path")
+  equal(surface.get_tile(-20, -30).hidden_tile, "landfill", "on landfill")
+end)
+
+step("cover: the Cover tiles setting comes first (foundation, with Space Age)", function()
+  if not prototypes.item["foundation"] then return end
+  dev("set_setting", "railbow-cover-tiles", "no-such-item, foundation", P)
+  water_beside(-10)
+  dev("select", P, line(-25, -10), nil, true)
+end, "idle")
+
+step("  (on foundation)", function()
+  if not prototypes.item["foundation"] then return end
+  equal(surface.get_tile(-20, 0).name, "stone-path", "stone path")
+  equal(surface.get_tile(-20, 0).hidden_tile, "foundation", "on foundation")
+  dev("set_setting", "railbow-cover-tiles", "", P)
+end)
+
 step("a removed player's calculations go with them", function()
   set_global("railbow-work-per-tick", 100)
   dev("select", P, line(121, -70))
