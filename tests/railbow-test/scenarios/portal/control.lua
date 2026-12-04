@@ -1,200 +1,146 @@
--- Not a test: builds the mod portal's scenes (track, signals, a preset laid with
--- instant build) and takes a screenshot of each with the configuration window
--- open on its preset (portal-<name>.png). tests/look.sh portal runs it; the
--- pictures land in tests/look-output, to look at before they replace
--- mod-portal/images.
+-- Not a test: makes the mod portal's pictures from the recorded scenes
+-- (tests/railbow-test/scenes, recorded with /record-shot; see
+-- docs/DEVELOPMENT.md, Portal pictures). Each scene's world is rebuilt, its
+-- RailBow selections replayed with the current mod, its windows opened where
+-- they were, and the picture taken (portal-<name>.png). tests/look.sh portal
+-- runs it, once per UI scale and set of mods, naming the scenes for the run in
+-- scenes/run.lua.
 local flow = require("__railbow-test__/lib/flow")
+local scene = require("__railbow-test__/lib/scene")
 local dev = flow.dev
 local P = flow.P
 
-local surface
+local ok, names = pcall(require, "__railbow-test__/scenes/run")
+if not ok then names = require("__railbow-test__/scenes/list") end
+-- (require only works while this file loads)
+local scenes = {}
+for i, name in ipairs(names) do scenes[i] = require("__railbow-test__/scenes/" .. name) end
 
---- Bare dirt, nothing on it, over an area (generated first: map generation
---- coming later would put trees back).
-local function ground(x0, y0, x1, y1)
-  surface.request_to_generate_chunks({ (x0 + x1) / 2, (y0 + y1) / 2 }, math.ceil(math.max(x1 - x0, y1 - y0) / 64) + 1)
-  surface.force_generate_chunk_requests()
-  local tiles = {}
-  for x = x0, x1 - 1 do for y = y0, y1 - 1 do tiles[#tiles + 1] = { name = "dirt-4", position = { x, y } } end end
-  surface.set_tiles(tiles)
-  surface.destroy_decoratives { area = { { x0, y0 }, { x1, y1 } } }
-  for _, e in pairs(surface.find_entities_filtered { area = { { x0, y0 }, { x1, y1 } } }) do
-    if e.type ~= "character" then e.destroy() end
-  end
-end
-
---- A line of straight rails, west-east, at y, from x0 to x1 (2 apart).
-local function east_line(y, x0, x1)
-  local rails = {}
-  for x = x0, x1, 2 do
-    rails[#rails + 1] = surface.create_entity { name = "straight-rail", position = { x, y }, direction = defines.direction.east, force = "player" }
-  end
-  return rails
-end
-
---- Rails added to `rails` in turn, each connecting to the last, turning right
---- from north: each curve one step (of 16) clockwise, a straight rail keeping on,
---- as the direction out of the rail's far end says.
-local function turn_east(rails, sequence)
-  local taken = {}
-  for _, r in ipairs(rails) do taken[r.unit_number] = true end
-  local heading = defines.direction.north
-  for _, name in ipairs(sequence) do
-    local last = rails[#rails]
-    local target = name:find("curved") and (heading + 1) % 16 or heading
-    local function onward(r)
-      for d = 0, 1 do
-        if r.get_rail_end(d).location.direction == target then return true end
-      end
-      return false
-    end
-    local r = flow.extend(surface, last, name, taken, 8, onward)
-    heading = target
-    flow.check(r, name .. " after " .. last.name)
-    taken[r.unit_number] = true
-    rails[#rails + 1] = r
-  end
-  return rails
-end
-
-local function signal(rail, side, dirs) return flow.signal_beside(surface, rail, "rail-signal", side, dirs) end
-
-local function with(list, ...)
-  local out = { table.unpack(list) }
-  for _, e in ipairs({ ... }) do out[#out + 1] = e end
-  return out
-end
-
---- Tiles in pairs of the given names, outward from the rail.
-local function pairs_of(names)
-  local t = {}
-  for i, name in ipairs(names) do t[2 * i - 1], t[2 * i] = name, name end
-  return t
-end
-local function side_tiles(left, right)
-  local t = {}
-  for d, name in pairs(left) do t[-d] = name end
-  for d, name in pairs(right) do t[d] = name end
-  return t
-end
-local function rc(colour) return colour .. "-refined-concrete" end
-
-local PRESETS = {
-  { name = "Rainbow", tiles = side_tiles(pairs_of { rc "green", rc "cyan", rc "blue", rc "purple" },
-    pairs_of { rc "yellow", rc "orange", rc "red", rc "pink" }) },
-  { name = "Flag", tiles = side_tiles(pairs_of { "refined-concrete", rc "blue", rc "blue", rc "blue" },
-    pairs_of { "refined-concrete", rc "red", rc "red", rc "red" }) },
-  { name = "Red and white", mode = "left", tiles = side_tiles(
-    { rc "red", "refined-concrete", rc "red", "refined-concrete", rc "red", "refined-concrete" },
-    { "refined-concrete", rc "red", "refined-concrete", rc "red", "refined-concrete", rc "red" }) },
-  { name = "Stone path", tiles = side_tiles({ "stone-path", "stone-path", "concrete" }, { "stone-path", "stone-path", "concrete" }) },
+local HUD = { "alert_gui", "controller_gui", "minimap", "research_info", "side_menu", "tool_bar", "quickbar",
+  "shortcut_bar", "crafting_queue", "surface_list", "hotkey_suggestions", "pins_gui", "entity_tooltip" }
+--- The button that opens each window (the string window: by its mode).
+local OPENERS = {
+  railbow_preset_manager = "preset_manager_button",
+  railbow_settings_window = "settings_button",
+  railbow_clear_window = "clear_filters_button",
 }
 
---- Where to look so that the selection's middle is in the middle of what the
---- window (the top 380 pixels) leaves.
-local function view_of(selection, zoom)
-  local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
-  for _, e in ipairs(selection) do
-    local p = e.position
-    x0, y0, x1, y1 = math.min(x0, p.x), math.min(y0, p.y), math.max(x1, p.x), math.max(y1, p.y)
-  end
-  return { (x0 + x1) / 2, (y0 + y1) / 2 - 190 / (32 * zoom) }
+local index, phase, wait_until, selection = 0, "next", 30, 0
+--- The scene being made (see the recorder, control.lua).
+--- @type table
+local s = {}
+
+local function fail(message)
+  helpers.write_file("look-error", (s and s.name or "") .. ": " .. message)
+  phase = "done"
 end
 
---- Each scene: its preset, what to select (signals facing south on the east of
---- a north-south rail, for trains going north), and the zoom.
-local SCENES = {
-  { name = "rainbow-straight", preset = 1, build = function()
-    ground(-40, -30, 40, 20)
-    local rails = east_line(1, -25, 25)
-    return with(rails, signal(rails[10], -1, { 12 })), 1
-  end },
-  { name = "rainbow-curve", preset = 1, build = function()
-    ground(160, -40, 260, 40)
-    local rails = flow.straight_line(surface, 191, 7, 13)
-    table.sort(rails, function(a, b) return a.position.y > b.position.y end)
-    turn_east(rails, { "curved-rail-a", "curved-rail-b", "curved-rail-b", "curved-rail-a",
-      "straight-rail", "straight-rail", "straight-rail", "straight-rail", "straight-rail" })
-    return with(rails, signal(rails[2], 1, { 8 })), 0.8
-  end },
-  { name = "flag-crossing", preset = 2, build = function()
-    ground(360, -40, 440, 40)
-    local ns = flow.straight_line(surface, 401, -19, 21)
-    local ew = east_line(1, 381, 421)
-    return with(with(ns, signal(ns[4], 1, { 8 })), table.unpack(with(ew, signal(ew[3], -1, { 4 })))), 1
-  end },
-  { name = "red-white-crossing", preset = 3, build = function()
-    ground(560, -40, 640, 40)
-    local ns = flow.straight_line(surface, 601, -19, 21)
-    local ew = east_line(1, 581, 621)
-    return with(with(ns, signal(ns[4], 1, { 8 })), table.unpack(with(ew, signal(ew[3], -1, { 4 })))), 1
-  end },
-  { name = "stone-paths", preset = 4, build = function()
-    ground(760, -40, 860, 40)
-    local a = flow.straight_line(surface, 791, -19, 21)
-    local b = flow.straight_line(surface, 821, -19, 21)
-    local c = east_line(5, 771, 841)
-    return with(with(a, table.unpack(b)), table.unpack(c)), 1
-  end },
-}
+local function set_presets()
+  local tool = flow.tool()
+  tool.presets = {}
+  for i, p in ipairs(s.presets.list) do
+    local preset = dev("parse_preset", p.string)
+    if not preset then return fail("preset " .. i .. " doesn't import") end
+    preset.hidden = p.hidden
+    tool.presets[i] = preset
+  end
+  tool.selected_preset = s.presets.selected
+  tool.cover_tiles = s.cover_tiles
+  dev("set_tool", P, tool)
+end
 
-local scene, phase, wait_until, view, zoom = 0, "next", 30, nil, 1
+--- Whether RailBow made `element` or something in it.
+local function holds_railbow(element)
+  if element.get_mod() == "RailBow" then return true end
+  for _, child in pairs(element.children) do
+    if holds_railbow(child) then return true end
+  end
+  return false
+end
+
+--- Other mods' buttons and windows hidden: only RailBow's GUI in the pictures.
+local function hide_other_mods(element)
+  for _, child in pairs(element.children) do
+    if not holds_railbow(child) then child.visible = false
+    elseif child.get_mod() ~= "RailBow" then hide_other_mods(child) end
+  end
+end
+
+local function open_windows(player)
+  local opened = {}
+  for _, w in ipairs(s.windows) do opened[w.name] = w end
+  if not opened.railbow_window then return end
+  dev("click", P, "railbow_button")
+  for _, w in ipairs(s.windows) do
+    local button = OPENERS[w.name]
+    if w.name == "railbow_string_window" then button = w.mode == "import" and "preset_import" or "preset_export" end
+    if button then dev("click", P, button) end
+  end
+  for _, w in ipairs(s.windows) do
+    local frame = player.gui.screen[w.name]
+    if frame then frame.location = w.location end
+  end
+end
 
 script.on_event(defines.events.on_tick, function(e)
   local player = game.get_player(P)
-  if not player or e.tick < wait_until then return end
+  if not player or e.tick < wait_until or phase == "done" then return end
+  local surface = player.surface
   if phase == "next" then
-    if e.tick == wait_until and scene == 0 then
-      surface = player.surface
-      surface.always_day = true
-      surface.show_clouds = false
+    if index == 0 then
       player.cheat_mode = true
-      -- (only RailBow's window in the pictures)
-      for _, part in ipairs { "alert_gui", "controller_gui", "minimap", "research_info", "side_menu", "tool_bar",
-        "quickbar", "shortcut_bar", "crafting_queue", "surface_list", "hotkey_suggestions" } do
-        player.game_view_settings["show_" .. part] = false
-      end
-      local tool = flow.tool()
-      tool.presets = {}
-      for i, p in ipairs(PRESETS) do tool.presets[i] = { name = p.name, tiles = p.tiles, mode = p.mode or "nearest" } end
-      dev("set_tool", P, tool)
+      surface.show_clouds = false
+      for _, part in ipairs(HUD) do player.game_view_settings["show_" .. part] = false end
     end
-    scene = scene + 1
-    local s = SCENES[scene]
-    if not s then
+    index = index + 1
+    if not scenes[index] then
       helpers.write_file("look-done", "")
       phase = "done"
       return
     end
-    local tool = flow.tool()
-    tool.selected_preset = s.preset
-    dev("set_tool", P, tool)
-    local ok, selection, scene_zoom = pcall(s.build)
-    if not ok then
-      helpers.write_file("look-error", s.name .. ": " .. tostring(selection))
-      phase = "done"
+    s = scenes[index]
+    if math.abs(player.display_scale - s.scale) > 0.01 then
+      return fail("recorded at UI scale " .. s.scale .. ", the game runs at " .. player.display_scale)
+    end
+    local a = s.area
+    surface.request_to_generate_chunks({ (a.left_top.x + a.right_bottom.x) / 2, (a.left_top.y + a.right_bottom.y) / 2 },
+      math.ceil(math.max(a.right_bottom.x - a.left_top.x, a.right_bottom.y - a.left_top.y) / 64) + 1)
+    surface.force_generate_chunk_requests()
+    local built, failed = pcall(scene.build, surface, s, a, player.force)
+    if not built then return fail(tostring(failed)) end
+    if failed > 0 then log("LOOK " .. s.name .. ": " .. failed .. " entities couldn't be built") end
+    -- (out of the picture)
+    player.teleport({ s.camera.position.x, a.left_top.y - 20 })
+    selection, phase = 0, "select"
+  elseif phase == "select" then
+    if dev("queue_length") > 0 then return end
+    selection = selection + 1
+    local sel = s.selections[selection]
+    if sel then
+      local replayed, missing = pcall(scene.replay, surface, P, sel)
+      if not replayed then return fail(tostring(missing)) end
+      if missing > 0 then log("LOOK " .. s.name .. ": selection " .. selection .. ": " .. missing .. " entities not found") end
       return
     end
-    zoom = scene_zoom
-    view = view_of(selection, zoom)
-    player.teleport({ view[1], view[2] - 40 }) -- (out of the picture)
-    dev("select", P, selection)
-    phase = "laying"
-  elseif phase == "laying" then
-    if dev("queue_length") > 0 then return end
-    dev("click", P, "railbow_button")
+    if #s.tiles_after > 0 then surface.set_tiles(s.tiles_after, true, true, true, false) end
+    set_presets()
+    if phase == "done" then return end
+    surface.freeze_daytime = true
+    surface.daytime = s.daytime
+    open_windows(player)
+    for _, root in ipairs { player.gui.top, player.gui.left, player.gui.screen } do hide_other_mods(root) end
     phase = "shoot"
     -- (instant build raises dust: let it settle)
     wait_until = e.tick + 120
   elseif phase == "shoot" then
-    game.take_screenshot { player = player, position = view, zoom = zoom, show_gui = true,
-      path = "portal-" .. SCENES[scene].name .. ".png", resolution = { 1920, 1080 } }
+    game.take_screenshot { player = player, position = s.camera.position, zoom = s.camera.zoom, show_gui = true,
+      path = "portal-" .. s.name .. ".png", resolution = { s.resolution.width, s.resolution.height } }
     game.set_wait_for_screenshots_to_finish()
     phase = "close"
     -- (the picture is drawn a few ticks later, with the GUI as it is then)
     wait_until = e.tick + 60
   elseif phase == "close" then
-    dev("click", P, "railbow_window_close")
+    if player.gui.screen.railbow_window then dev("click", P, "railbow_window_close") end
     phase = "next"
     wait_until = e.tick + 5
   end

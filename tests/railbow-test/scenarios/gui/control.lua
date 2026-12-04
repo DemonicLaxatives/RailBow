@@ -520,4 +520,15 @@ step("the window's X closes it", function(player)
   check(not player.gui.screen.railbow_window, "closed")
 end)
 
+step("exchange hooks: a preset round-trips", function()
+  local preset = flow.tool().presets[1]
+  local back = dev("parse_preset", dev("encode_preset", preset))
+  check(back, "the string parses")
+  equal(back.name, preset.name, "name")
+  equal(back.mode, preset.mode, "mode")
+  for d, name in pairs(preset.tiles) do equal(back.tiles[d], name, "tile at " .. d) end
+  for d in pairs(back.tiles) do check(preset.tiles[d], "no extra tile at " .. d) end
+  equal(dev("parse_preset", "nonsense"), nil, "nonsense")
+end)
+
 flow.run("gui")

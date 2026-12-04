@@ -23,7 +23,7 @@ run() {
 }
 
 echo "== game"
-for s in smoke gui build; do run "$s" "$DIR/run.sh" "$s"; done
+for s in smoke gui build scene; do run "$s" "$DIR/run.sh" "$s"; done
 run "build (space-age, quality, elevated-rails)" "$DIR/run.sh" build space-age quality elevated-rails
 run "tracks (elevated-rails)" "$DIR/run.sh" tracks elevated-rails
 run "tracks (space-age, quality, elevated-rails)" "$DIR/run.sh" tracks space-age quality elevated-rails

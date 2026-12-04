@@ -5,6 +5,9 @@
 # headless test runs don't have): it opens windowed, and minimised as soon as it
 # shows if xdotool is installed (the game is put on XWayland for it).
 #   look     RailBow's windows, with a few presets
+#   portal   the recorded portal scenes (tests/railbow-test/scenes; see
+#            docs/DEVELOPMENT.md, Portal pictures): one game per UI scale and
+#            set of mods among them, the mods taken from your game's mods folder
 # (For the modes, tests/methods.sh draws them without the game's window.)
 # A scenario writes script-output/look-done when its screenshots are taken.
 # Usage: tests/look.sh [scenario] [out folder]   (default: look, tests/look-output)
@@ -14,12 +17,64 @@ SCENARIO="${1:-look}"
 OUT="${2:-$REPO/tests/look-output}"
 FACTORIO="${FACTORIO:-$HOME/Games/factorio/bin/x64/factorio}"
 READ_DATA="$(cd "$(dirname "$FACTORIO")/../../data" && pwd)"
+SCENES="$REPO/tests/railbow-test/scenes"
+
+# The portal scenes: grouped, then this script again for each group, with
+# LOOK_SCALE, LOOK_MODS (built-in mods to enable) and LOOK_LINKS (other mods'
+# zips or folders), the group's scenes named in scenes/run.lua.
+if [[ "$SCENARIO" == "portal" && -z "${LOOK_GROUP:-}" ]]; then
+  status=0
+  trap 'rm -f "$SCENES/run.lua"' EXIT
+  # (| between the fields: tabs would run empty ones together)
+  while IFS='|' read -r kind a b c d; do
+    if [[ "$kind" == "skip" ]]; then echo "skipped $a: $b"; continue; fi
+    printf 'return {%s}\n' "$b" > "$SCENES/run.lua"
+    LOOK_GROUP=1 LOOK_SCALE="$a" LOOK_MODS="$c" LOOK_LINKS="$d" "$0" portal "$OUT" || status=1
+  done < <(python3 - "$SCENES" "$READ_DATA" "$(dirname "$READ_DATA")/mods" <<'PY'
+import json, pathlib, sys
+scenes, data, mods = (pathlib.Path(a) for a in sys.argv[1:])
+builtin = {p.name for p in data.iterdir() if p.is_dir()} - {"core"}
+ours = {"RailBow", "railbow-test"}
+groups = {}
+for f in sorted(scenes.glob("*.json")):
+    meta = json.loads(f.read_text())
+    enable, links, missing = [], [], None
+    for name, version in sorted(meta["mods"].items()):
+        if name in ours or name == "base": continue
+        if name in builtin: enable.append(name); continue
+        zip_, folder = mods / f"{name}_{version}.zip", mods / name
+        if zip_.exists(): links.append(str(zip_))
+        elif folder.is_dir() and json.loads((folder / "info.json").read_text()).get("version") == version: links.append(str(folder))
+        else: missing = f"{name} {version} not found in {mods}"; break
+    if missing: print(f"skip|{f.stem}|{missing}"); continue
+    key = (meta["scale"], " ".join(enable), " ".join(links))
+    groups.setdefault(key, []).append(f.stem)
+for (scale, enable, links), names in groups.items():
+    print("group|%s|%s|%s|%s" % (scale, ",".join(f'"{n}"' for n in names), enable, links))
+PY
+)
+  exit $status
+fi
 WORKDIR="${WORKDIR:-$(mktemp -d)}"
 mkdir -p "$WORKDIR/mods" "$WORKDIR/write" "$OUT"
 ln -sfn "$REPO" "$WORKDIR/mods/RailBow"
 ln -sfn "$REPO/tests/railbow-test" "$WORKDIR/mods/railbow-test"
 mods='{"name":"base","enabled":true},{"name":"RailBow","enabled":true},{"name":"railbow-test","enabled":true}'
-for m in elevated-rails quality space-age; do mods+=",{\"name\":\"$m\",\"enabled\":false}"; done
+if [[ -n "${LOOK_GROUP:-}" ]]; then
+  # (every built-in mod as the scenes' group has it; the others linked)
+  for d in "$READ_DATA"/*/; do
+    m="$(basename "$d")"; [[ "$m" == core || "$m" == base ]] && continue
+    on=false; [[ " $LOOK_MODS " == *" $m "* ]] && on=true
+    mods+=",{\"name\":\"$m\",\"enabled\":$on}"
+  done
+  for l in $LOOK_LINKS; do
+    ln -sfn "$l" "$WORKDIR/mods/$(basename "$l")"
+    m="$(basename "$l" .zip)"; m="${m%_*}"; [[ -d "$l" ]] && m="$(basename "$l")"
+    mods+=",{\"name\":\"$m\",\"enabled\":true}"
+  done
+else
+  for m in elevated-rails quality space-age; do mods+=",{\"name\":\"$m\",\"enabled\":false}"; done
+fi
 echo "{\"mods\":[$mods]}" > "$WORKDIR/mods/mod-list.json"
 cat > "$WORKDIR/config.ini" <<CFG
 [path]
@@ -30,7 +85,7 @@ full-screen=false
 halt-rendering-when-minimized=false
 [interface]
 ui-scale-mode=manual-pixels
-custom-ui-scale=1.25
+custom-ui-scale=${LOOK_SCALE:-1.25}
 CFG
 SHOTS="$WORKDIR/write/script-output"
 rm -rf "$SHOTS"

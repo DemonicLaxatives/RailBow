@@ -8,3 +8,4 @@ dist/
 .vscode/launch.json
 .vscode/settings.json
 tests/look-output/
+tests/railbow-test/scenes/run.lua

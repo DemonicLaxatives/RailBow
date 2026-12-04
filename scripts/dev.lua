@@ -8,6 +8,7 @@
 local dev = { events = {} }
 if not script.active_mods["railbow-test"] then return dev end
 local presets = require("scripts.presets")
+local string_window = require("scripts.gui.string_window")
 -- (the scenarios expect a new player to have only "Default"; see builtin_presets)
 presets.with_builtin = false
 
@@ -166,6 +167,9 @@ remote.add_interface("railbow-dev", {
     set_tool = function(player_index, tool)
         storage.railbow_tools[player_index] = tool
     end,
+    --- A preset's exchange string, and the preset in one (nil if it doesn't import).
+    encode_preset = function(preset) return string_window.encode(preset) end,
+    parse_preset = function(text) return (string_window.parse(text)) end,
     --- The calculations waiting or in progress.
     queue_length = function()
         return #storage.railbow_calculation_queue

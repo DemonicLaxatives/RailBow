@@ -189,12 +189,45 @@ them in the game with a few presets, using the `look` scenario of the test mod,
 and saves a screenshot. The game needs a window (screenshots need graphics,
 which the headless test runs don't have): it opens windowed at a fixed UI scale
 (1.25), and minimised as soon as it shows if `xdotool` is installed (the game
-runs on XWayland for it). `tests/look.sh portal`
-builds the mod portal's scenes instead (the `portal` scenario: track, signals, a
-preset laid with instant build, the window open on it) and saves
-`portal-<scene>.png`, to look at before copying them to `mod-portal/images`.
-Either way, a Lua error closes the game and look.sh prints it. Custom styles
-(the striped table) are in `prototypes/style.lua`.
+runs on XWayland for it). A Lua error closes the game and look.sh prints it.
+Custom styles (the striped table) are in `prototypes/style.lua`.
+
+### Portal pictures
+
+The mod portal's pictures are scenes recorded by playing, and remade with the
+current mod. Once: `tests/scenes.sh link` puts the test mod in your game's mods
+folder; enable "RailBow test scenarios" there (its `control.lua` adds the
+commands; RailBow's test hooks come on with it). Then, in a world of your own:
+
+1. Build the track (and whatever else should be in the picture).
+2. `/freeze-world`: the ground around the view (the view plus one view's width
+   and height on each side) is kept on a hidden surface, as it is before
+   RailBow, and RailBow selections are recorded from now on.
+3. Use the selection tool, as often as you like, with any presets (shift +
+   drag too). Anything built afterwards (a train, lamps, more rail) is in the
+   scene too, and so are tiles placed by hand (laid after the replay).
+   `/reset-world` puts the kept ground back and forgets the selections (undo
+   with it, not Ctrl+Z: an undone selection would still be replayed). The
+   cover tiles in use are recorded with each selection.
+4. Frame the picture: the camera, the zoom, the time of day, and RailBow's
+   windows where you drag them. `/record-shot <name>` writes
+   `script-output/railbow-scenes/<name>.lua` (and `.json`, `.png`: a preview).
+   It refuses a picture past the kept ground; it warns about a selected rail
+   that's gone.
+5. `tests/scenes.sh pull` copies the scenes into `tests/railbow-test/scenes`.
+6. `tests/look.sh portal` remakes every scene (`tests/look-output/portal-<name>.png`):
+   one game per UI scale and set of mods among them (your resolution and UI
+   scale, the mods that were on, linked from your game's mods folder; a scene
+   whose mods aren't there is skipped). Copy the ones you like to
+   `mod-portal/images`.
+
+A scene (`lib/scene.lua`) holds the picture's ground and a margin of 16 tiles
+around it and the selected rails: tiles (a letter per tile, a row per line),
+trees, rocks, cliffs and decoratives from the kept copy, the built entities as
+a blueprint (it keeps their map positions), and the selections (entities, shift,
+the preset's exchange string), presets, windows, camera, resolution, UI scale,
+time of day and mods. The `portal` scenario builds it, replays the selections
+through RailBow's handler and takes the picture with the game's HUD hidden.
 
 Every element that does something has tags `{group = ..., action = ...}` plus
 what the action needs (a preset's `index`, a picker's `offset`). `events.lua`
@@ -299,6 +332,9 @@ offers hooks that do what the engine does and raise the mod's real handlers:
   removed player. Run with and without the DLC mods.
 - `tracks` (needs elevated-rails): connected track through every rail type, one
   way: the sides never swap; both ways: positive offsets only.
+- `scene`: the portal scene recorder: a frozen world, a selection and a lamp
+  built after, captured, wiped, rebuilt and replayed come out the same; the
+  recorder's refusals and warnings.
 
 `tests/migrate-save.sh` makes a save with 1.2.5's storage (a queued calculation
 in the old format, with its script inventory; presets, one tool broken) and loads

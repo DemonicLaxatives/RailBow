@@ -14,7 +14,8 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - GUI refinements
   - make it look just generally nicer
-- update screenshots
+- update screenshots: record the portal scenes (see DEVELOPMENT.md, Portal
+  pictures), then copy the pictures to `mod-portal/images`
 
 ## Later
 
