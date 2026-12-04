@@ -28,6 +28,18 @@ do
     h.equal(tool.presets[1].mode, "nearest", "mode nearest")
 end
 
+-- With the built-ins: those whose tiles all exist, after Default.
+do
+    local tool, keys = presets.new_tool(function(name)
+        -- (color-coding's tiles: <kind>-<colour>)
+        return not (name:find("^concrete%-") or name:find("^refined%-concrete%-") or name:find("^stone%-path%-"))
+    end)
+    h.equal(#tool.presets, 5, "built-ins: Default and the four base ones")
+    h.equal(table.concat(keys, " "), "default rainbow port-and-starboard hazard-edges stone-path", "built-ins: their name keys")
+    h.equal(tool.presets[5].tiles[-2], "stone-path", "built-ins: the tiles")
+    h.equal(#presets.new_tool(function() return true end).presets, 8, "built-ins: color-coding's too, with its tiles")
+end
+
 -- Adding: at the end, "Preset <n>" unless named.
 do
     local tool = presets.new_tool()

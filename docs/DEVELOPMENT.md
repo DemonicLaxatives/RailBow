@@ -19,6 +19,7 @@ scripts/presets.lua     presets: add, copy, delete, select, move, rename, repair
                         exchange strings' contents (no game access: unit tested)
 scripts/progress.lua    the work: costs, sharing a tick's budget, how far a
                         calculation has got (no game access: unit tested)
+scripts/builtin_presets.lua  the presets new players get after "Default"
 scripts/names.lua       the names RailBow gives presets, from the locale
 scripts/undo.lua        keeps a calculation's tiles in one undo item (from Bézierio)
 scripts/cover.lua       what goes under a tile the ground can't take (from Bézierio)
@@ -193,6 +194,13 @@ picker is set back to the preset's tile, and the click decides.
 plain string (the player edits it, exchange strings carry it), so it gets the
 English name at once (`presets.lua`) and the player's translation when the game
 sends it (`names.lua`, on_string_translated), unless it was renamed meanwhile.
+
+**Built-in presets.** A new player gets the presets in
+`scripts/builtin_presets.lua` after "Default", each named from
+`railbow-preset-name.<key>`; one whose tiles a game doesn't all have is left
+out (color-coding's rainbows, without that optional dependency). The test mod
+turns them off (`presets.with_builtin`), so the scenarios start with "Default"
+alone; the smoke scenario's last step turns them on for one new player.
 
 ## Locale
 

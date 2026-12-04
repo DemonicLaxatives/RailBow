@@ -15,9 +15,10 @@ local function initialize_player(player)
     if tool then
         presets.repair(tool)
     else
-        tool = presets.new_tool()
+        local keys
+        tool, keys = presets.new_tool(presets.with_builtin and function(name) return prototypes.tile[name] ~= nil end or nil)
         storage.railbow_tools[player.index] = tool
-        names.translate(player, tool.presets[1], { "railbow-preset-name.default" })
+        for i, key in ipairs(keys) do names.translate(player, tool.presets[i], { "railbow-preset-name." .. key }) end
     end
 end
 

@@ -47,4 +47,18 @@ step("selecting with another item does nothing", function(player)
   rail.destroy()
 end)
 
+step("with the built-in presets, a new player gets them after Default", function()
+  dev("builtin_presets", true)
+  dev("player_removed", flow.P)
+  dev("player_created", flow.P)
+  dev("builtin_presets", false)
+  local tool = flow.tool()
+  local names = {}
+  for i, p in ipairs(tool.presets) do names[i] = p.name end
+  -- (no color-coding here: its rainbows are left out)
+  equal(table.concat(names, ", "), "Default, Rainbow, Port and starboard, Hazard edges, Stone path", "presets")
+  equal(tool.presets[2].tiles[-7], "purple-refined-concrete", "the rainbow's outermost")
+  equal(tool.selected_preset, 1, "Default selected")
+end)
+
 flow.run("smoke")

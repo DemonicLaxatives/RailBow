@@ -7,6 +7,9 @@
 --- and then raises the mod's real handler with the event the engine would send.
 local dev = { events = {} }
 if not script.active_mods["railbow-test"] then return dev end
+local presets = require("scripts.presets")
+-- (the scenarios expect a new player to have only "Default"; see builtin_presets)
+presets.with_builtin = false
 
 --- Depth first: the first element named `name` under `root` (root included).
 --- @param root LuaGuiElement
@@ -142,6 +145,10 @@ remote.add_interface("railbow-dev", {
     end,
     player_created = function(player_index)
         raise(defines.events.on_player_created, { player_index = player_index })
+    end,
+    --- Whether new players get the built-in presets (off in the scenarios).
+    builtin_presets = function(on)
+        presets.with_builtin = on
     end,
     --- Changes a mod setting (only RailBow may change its own): a map setting,
     --- or with a player index, that player's.

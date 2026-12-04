@@ -14,9 +14,11 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - GUI refinements
   - make it look just generally nicer
-- built in presets
-  - if https://mods.factorio.com/mod/color-coding is installed - add raibows, (will need to mark it as an optional dependacy)
 - swap the sides of a preset, by clicking on the direcion of travel element, flip it upside down
+- make user settings window
+  - move the cover tiles priority list to it
+  - move the instant build toggle to it, and make it a debug only option, not in the final release
+- move the cover priority list to settings open
 - Tree, rock, and cliff clearing, with explicit user configurable deconstruction planner style fileters on prototypes, or just a blanketed toggle to clear all cliffs, rocks and/or trees.
 - update screenshots
 

@@ -16,6 +16,7 @@
 --- @field copied_tile string|nil        # shift + right click on a tile picker copies it
 --- @field opened_preset nil             # up to 1.2.x: the preset open in the window; repair drops it
 
+local builtin = require("scripts.builtin_presets")
 local pattern = require("scripts.pattern")
 
 local presets = {}
@@ -53,10 +54,28 @@ function presets.new(name, tiles, mode)
     return { name = name, tiles = tiles or {}, mode = valid_mode(mode) }
 end
 
---- A new player's tool: one empty preset, "Default", selected.
+--- Whether new players get the built-in presets (the test mod turns it off).
+presets.with_builtin = true
+
+--- A new player's tool: an empty preset, "Default", selected; with `tile_exists`,
+--- then the built-in presets (scripts/builtin_presets.lua) whose tiles all exist.
+--- @param tile_exists (fun(name: string): boolean)|nil
 --- @return RailBowSelectionTool
-function presets.new_tool()
-    return { presets = { presets.new(presets.DEFAULT_NAME) }, selected_preset = 1, copied_tile = nil }
+--- @return string[]  # each preset's name key (railbow-preset-name.<key>)
+function presets.new_tool(tile_exists)
+    local tool = { presets = { presets.new(presets.DEFAULT_NAME) }, selected_preset = 1, copied_tile = nil }
+    local keys = { "default" }
+    for _, b in ipairs(tile_exists and builtin or {}) do
+        local all = true
+        for _, name in pairs(b.tiles) do
+            if not tile_exists(name) then all = false end
+        end
+        if all then
+            tool.presets[#tool.presets + 1] = presets.new(b.name, copy_tiles(b.tiles))
+            keys[#keys + 1] = b.key
+        end
+    end
+    return tool, keys
 end
 
 --- Adds a preset at the end of the list (named "Preset <n>" without a name).

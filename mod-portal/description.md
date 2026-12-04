@@ -25,7 +25,7 @@ Select your rails and RailBow lays tiles alongside them: rainbows, hazard stripe
 - **A tile for every distance** from the rail, 1 to 10, on each side: leave gaps, mirror the sides, or make them different. "Remove tiles" takes away the floor at a distance instead.
 - **Sides of travel:** signals in your selection say which way trains go, so the left and right of travel get their own tiles. Track trains take both ways gets the right side's tiles on both sides.
 - **Where sides meet** (one-way tracks side by side, crossings): the nearest rail's side, or the left or the right side laid over the other for straight seams.
-- **Presets:** as many as you like, picked from a drop-down, managed in a list; shared as exchange strings, or as blueprints (one preset, or all of them in a book).
+- **Presets:** as many as you like, picked from a drop-down, managed in a list; new players start with a few (Rainbow, Port and starboard, Hazard edges, Stone path, and RailBow and rainbows of coloured concrete and stone path with [Color Coding](https://mods.factorio.com/mod/color-coding)); shared as exchange strings, or as blueprints (one preset, or all of them in a book).
 - **Ghosts or instant:** tile ghosts for your robots, or, in cheat mode, the map editor or god mode, tiles set at once (a per player setting). Ghosts only go where they're needed.
 - **One undo step** per selection, however big.
 - **Smooth:** the work is spread over ticks within a budget ("Work per tick", a map setting), shared fairly between players; a small selection is done at once. The window shows how far yours has got.
