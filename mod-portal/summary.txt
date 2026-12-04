@@ -1,1 +1,1 @@
-A handy tool that helps you decorate rails.
+Lay tiles alongside your rails: rainbows, stripes, stone paths, up to ten tiles each side, following which way your trains go.

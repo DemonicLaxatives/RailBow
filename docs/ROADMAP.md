@@ -14,7 +14,6 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - GUI refinements
   - make it look just generally nicer
-- improve the mod description
 - null-tile prototype, our own tile handled differently, used to mark existing tiles for deconstruction if it's chosen.
 - automatic cover selection (landfill/foundation/ice) see bezerio for how to determine it, add player settings for player set cover prefrence order
   - keep the current selection as normal behaviour
@@ -24,6 +23,7 @@ What's left to do. Done work isn't listed: the git history has it.
   - if https://mods.factorio.com/mod/color-coding is installed - add raibows, (will need to mark it as an optional dependacy)
 - swap the sides of a preset, by clicking on the direcion of travel element, flip it upside down
 - Tree, rock, and cliff clearing, with explicit user configurable deconstruction planner style fileters on prototypes.
+- update screenshots
 
 ## Later
 
@@ -33,5 +33,5 @@ What's left to do. Done work isn't listed: the git history has it.
   - Since the work budget: the old per tick settings' names and descriptions
     (`railbow-rail-calculations-per-tick`, `railbow-tile-calculations-per-tick`)
     and `railbow-status.waiting` aren't used.
-- The portal page: a player's guide in `mod-portal/description.md` (it's the
-  short text from before for now), screenshots of the current GUI.
+- The portal page: screenshots of the current GUI (the configuration window,
+  the preset manager), for the guide in `mod-portal/description.md`.

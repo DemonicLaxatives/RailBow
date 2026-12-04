@@ -9,6 +9,6 @@
         "?elevated-rails",
         "?naked-rails-f2"
     ],
-    "description": "A handy tool that helps you decorate rails.",
+    "description": "Lay tiles alongside your rails: rainbows, stripes, stone paths, up to ten tiles each side, following which way your trains go.",
     "homepage": "https://github.com/DemonicLaxatives/RailBow"
 }
