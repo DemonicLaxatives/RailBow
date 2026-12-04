@@ -59,7 +59,11 @@ local function fill(content, player)
         items[i] = { "railbow-clear-list." .. l }
         if l == clear.list then selected = i end
     end
-    content.add {
+    -- (the list's kind as the pane's subheader, each kind's entities sunken below it)
+    local bar = content.add { type = "frame", direction = "horizontal", style = "subheader_frame" }
+    bar.style.horizontally_stretchable = true
+    bar.style.left_padding = 8
+    bar.add {
         type = "drop-down",
         name = "clear_list",
         items = items,
@@ -71,6 +75,7 @@ local function fill(content, player)
     for _, name in ipairs(clear.entities) do listed[name] = true end
     local pane = content.add { type = "scroll-pane", name = "clear_pane", horizontal_scroll_policy = "never", vertical_scroll_policy = "auto" }
     pane.style.maximal_height = lib.MAX_HEIGHT
+    pane.style.padding = 12
     for _, kind in ipairs(presets.CLEAR_KINDS) do
         pane.add {
             type = "checkbox",
@@ -80,10 +85,9 @@ local function fill(content, player)
             tooltip = { "tooltips.railbow-clear-" .. kind },
             tags = { group = "preset", action = "set_clear_kind", kind = kind },
         }
-        local grid = pane.add { type = "table", column_count = lib.COLUMNS }
-        grid.style.horizontal_spacing = 0
-        grid.style.vertical_spacing = 0
-        grid.style.bottom_margin = 8
+        local sunken = pane.add { type = "frame", style = "slot_button_deep_frame" }
+        sunken.style.bottom_margin = 8
+        local grid = sunken.add { type = "table", column_count = lib.COLUMNS, style = "filter_slot_table" }
         for _, name in ipairs(entities_of(kind)) do
             grid.add {
                 type = "sprite-button",
@@ -112,11 +116,9 @@ function lib.open(player)
     if lib.get(player) then return end
     local frame = player.gui.screen.add { type = "frame", name = lib.NAME, direction = "vertical" }
     common.title_bar(frame, { "titles.railbow-clear-filters" }, "railbow_clear_window_close")
-    local inside = frame.add { type = "frame", direction = "vertical", style = "inside_shallow_frame_with_padding" }
-    local content = inside.add { type = "flow", name = "clear_content", direction = "vertical" }
-    content.style.vertical_spacing = 8
+    local content = frame.add { type = "frame", name = "clear_content", direction = "vertical", style = "inside_shallow_frame" }
     fill(content, player)
-    common.place_below_main(player, frame, 3)
+    common.place_beside_main(player, frame, 1)
 end
 
 --- @param player LuaPlayer

@@ -53,13 +53,17 @@ local function fill_bar(bar, player, renaming)
         field.focus()
         field.select_all()
     else
-        local names = {}
-        for i, preset in ipairs(tool.presets) do names[i] = preset.name end
+        -- (the shown presets only: presets.visible)
+        local names, shown = {}, 1
+        for k, i in ipairs(presets.visible(tool)) do
+            names[k] = tool.presets[i].name
+            if i == selected then shown = k end
+        end
         local dropdown = bar.add {
             type = "drop-down",
             name = "preset_dropdown",
             items = names,
-            selected_index = selected,
+            selected_index = shown,
             tooltip = { "tooltips.railbow-preset-dropdown" },
             tags = { group = "preset", action = "switch" },
         }
@@ -214,26 +218,35 @@ function lib.open(player, location)
         tags = { group = "settings", action = "toggle" },
     }
 
-    local inside = frame.add { type = "frame", direction = "vertical", style = "inside_shallow_frame_with_padding" }
-    local content = inside.add { type = "flow", name = "content", direction = "vertical" }
-    content.style.vertical_spacing = 8
-    local bar = content.add { type = "flow", name = "preset_bar", direction = "horizontal" }
+    -- Sections: the preset bar as the pane's subheader, the pickers sunken in
+    -- it, and one row of options and the status below them.
+    local inside = frame.add { type = "frame", direction = "vertical", style = "inside_shallow_frame" }
+    local subheader = inside.add { type = "frame", direction = "horizontal", style = "subheader_frame" }
+    subheader.style.horizontally_stretchable = true
+    subheader.style.left_padding = 8
+    subheader.style.right_padding = 8
+    local bar = subheader.add { type = "flow", name = "preset_bar", direction = "horizontal" }
     bar.style.vertical_align = "center"
     bar.style.horizontal_spacing = 4
+    local content = inside.add { type = "flow", name = "content", direction = "vertical" }
+    content.style.padding = 12
+    content.style.vertical_spacing = 8
     local sides = content.add { type = "flow", name = "side_labels", direction = "horizontal" }
     sides.add { type = "label", caption = { "captions.railbow-left-side" }, style = "caption_label" }
     sides.add { type = "empty-widget" }.style.horizontally_stretchable = true
     sides.add { type = "label", caption = { "captions.railbow-right-side" }, style = "caption_label" }
-    local grid = content.add { type = "table", name = "tile_table", column_count = presets.MAX_OFFSET - presets.MIN_OFFSET + 1 }
+    local sunken = content.add { type = "frame", direction = "vertical", style = "deep_frame_in_shallow_frame" }
+    sunken.style.padding = 4
+    local grid = sunken.add { type = "table", name = "tile_table", column_count = presets.MAX_OFFSET - presets.MIN_OFFSET + 1 }
     grid.style.horizontal_spacing = 2
     grid.style.vertical_spacing = 0
-    local mode_line = content.add { type = "flow", name = "mode_line", direction = "horizontal" }
-    mode_line.style.vertical_align = "center"
-    mode_line.style.horizontal_spacing = 8
-    mode_line.add { type = "label", caption = { "captions.railbow-mode" }, tooltip = { "tooltips.railbow-mode" } }
+    local options = content.add { type = "flow", name = "options_line", direction = "horizontal" }
+    options.style.vertical_align = "center"
+    options.style.horizontal_spacing = 8
+    options.add { type = "label", caption = { "captions.railbow-mode" }, tooltip = { "tooltips.railbow-mode" } }
     local items = {}
     for i, m in ipairs(pattern.MODES) do items[i] = { "railbow-mode." .. m } end
-    local dropdown = mode_line.add {
+    local dropdown = options.add {
         type = "drop-down",
         name = "preset_mode",
         items = items,
@@ -241,11 +254,13 @@ function lib.open(player, location)
         tags = { group = "preset", action = "set_mode" },
     }
     show_mode(dropdown, player)
-    local clear_box = content.add { type = "flow", name = "clear_box", direction = "horizontal" }
+    options.add { type = "line", direction = "vertical" }.style.height = 28
+    local clear_box = options.add { type = "flow", name = "clear_box", direction = "horizontal" }
     clear_box.style.vertical_align = "center"
     clear_box.style.horizontal_spacing = 8
     fill_clear(clear_box, player)
-    status.add(content)
+    options.add { type = "empty-widget" }.style.horizontally_stretchable = true
+    status.add(options)
 
     fill_bar(bar, player, false)
     fill_tiles(grid, player)

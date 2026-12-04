@@ -1,7 +1,14 @@
 --- A player's presets (storage.railbow_tools[player_index]) and what can be done
---- with them, apart from the GUI: add, copy, delete, select, move, rename, and
---- the exchange string's contents. The selected preset is both the one the
+--- with them, apart from the GUI: add, copy, delete, select, move, rename, hide,
+--- and the exchange string's contents. The selected preset is both the one the
 --- selection tool lays and the one the window shows to edit.
+---
+--- A preset can be hidden from the configuration window's drop-down (`hidden`,
+--- the preset manager's eye), as in Bézierio. The selected preset is never
+--- hidden, and at least one preset is always shown: hiding the selected one
+--- selects the nearest shown one, the last shown one can't be hidden, and a
+--- delete that leaves none shown shows the one it selects. Exchange strings
+--- leave `hidden` out (it's about the list), so imports are shown.
 ---
 --- No game access: the unit tests load this. (Factorio's Lua is 5.2: no math.type.)
 
@@ -10,6 +17,7 @@
 --- @field tiles table<integer, string>  # tile name by offset (-10..10, not 0); gaps allowed
 --- @field mode string                  # where sides meet: a pattern.MODES ("nearest", "left", "right")
 --- @field clear RailBowClear|nil         # what selections clear from the tiles they lay (nil: the defaults, off)
+--- @field hidden true|nil               # hidden from the configuration window's drop-down
 
 --- Trees, rocks and cliffs a preset's selections clear (presets.clears): when
 --- on, those of the kinds ticked; of those, on a blacklist all but the listed
@@ -172,11 +180,76 @@ end
 --- @param index integer
 --- @return boolean  # false: it's the last preset (or there's no such preset)
 function presets.delete(tool, index)
-    local n = #tool.presets
-    if n <= 1 or not tool.presets[index] then return false end
-    table.remove(tool.presets, index)
-    if index <= tool.selected_preset then
-        tool.selected_preset = math.max(1, tool.selected_preset - 1)
+    local list = tool.presets
+    local selected = tool.selected_preset
+    if #list <= 1 or not list[index] then return false end
+    table.remove(list, index)
+    if index < selected then
+        tool.selected_preset = selected - 1
+    elseif index == selected then
+        local start = math.max(1, math.min(index - 1, #list))
+        local shown = presets.nearest_visible(list, start)
+        if not shown then
+            shown = start
+            list[shown].hidden = nil
+        end
+        tool.selected_preset = shown
+    end
+    return true
+end
+
+--- Indices of the shown presets (the configuration window's drop-down), in order.
+--- @param tool RailBowSelectionTool
+--- @return integer[]
+function presets.visible(tool)
+    local out = {}
+    for i, preset in ipairs(tool.presets) do
+        if not preset.hidden then out[#out + 1] = i end
+    end
+    return out
+end
+
+--- The shown preset nearest `index`: itself, else the ones before it, else after.
+--- @param list RailBowPreset[]
+--- @param index integer
+--- @return integer|nil
+function presets.nearest_visible(list, index)
+    for i = index, 1, -1 do
+        if list[i] and not list[i].hidden then return i end
+    end
+    for i = index + 1, #list do
+        if not list[i].hidden then return i end
+    end
+    return nil
+end
+
+--- Whether a preset may be hidden: shown now, and not the last shown one.
+--- @param tool RailBowSelectionTool
+--- @param index integer
+--- @return boolean
+function presets.can_hide(tool, index)
+    local preset = tool.presets[index]
+    return preset ~= nil and not preset.hidden and #presets.visible(tool) > 1
+end
+
+--- Hides a preset from the drop-down, or shows it again. Hiding the selected one
+--- selects the nearest shown one.
+--- @param tool RailBowSelectionTool
+--- @param index integer
+--- @param hidden boolean
+--- @return boolean  # changed
+function presets.set_hidden(tool, index, hidden)
+    local preset = tool.presets[index]
+    if not preset then return false end
+    if not hidden then
+        if not preset.hidden then return false end
+        preset.hidden = nil
+        return true
+    end
+    if not presets.can_hide(tool, index) then return false end
+    preset.hidden = true
+    if tool.selected_preset == index then
+        tool.selected_preset = presets.nearest_visible(tool.presets, index) --[[@as integer]]
     end
     return true
 end
@@ -195,9 +268,9 @@ end
 --- Selects a preset (the one the tool lays and the window shows).
 --- @param tool RailBowSelectionTool
 --- @param index integer
---- @return boolean  # false: no such preset
+--- @return boolean  # false: no such preset, or it's hidden
 function presets.select(tool, index)
-    if not tool.presets[index] then return false end
+    if not tool.presets[index] or tool.presets[index].hidden then return false end
     tool.selected_preset = index
     return true
 end
@@ -256,8 +329,10 @@ function presets.repair(tool)
         if type(preset.name) ~= "string" then preset.name = presets.numbered_name(i) end
         preset.mode = valid_mode(preset.mode)
         preset.clear = presets.valid_clear(preset.clear)
+        if preset.hidden ~= true then preset.hidden = nil end
     end
     if not tool.presets[tool.selected_preset] then tool.selected_preset = 1 end
+    tool.presets[tool.selected_preset].hidden = nil
     tool.opened_preset = nil
 end
 

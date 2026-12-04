@@ -27,12 +27,12 @@ end
 function status.add(parent)
     local line = parent.add { type = "flow", name = "status_line", direction = "horizontal" }
     line.style.vertical_align = "center"
-    line.style.horizontal_spacing = 12
-    line.style.top_margin = 4
+    line.style.horizontal_spacing = 8
     local label = line.add { type = "label", name = "status_label" }
-    label.style.minimal_width = 160
+    label.style.minimal_width = 100
+    label.style.horizontal_align = "right"
     local bar = line.add { type = "progressbar", name = "status_bar", value = 0 }
-    bar.style.horizontally_stretchable = true
+    bar.style.width = 120
 end
 
 --- @param player LuaPlayer

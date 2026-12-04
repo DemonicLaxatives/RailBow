@@ -166,9 +166,11 @@ calculator updates it each tick there's work.
 `scripts/gui/`: the configuration window (`main_window.lua`: the preset bar, the
 tile pickers with their sides and distances, where sides meet, the status
 line), the preset
-manager (`preset_manager.lua`) and the export / import window
-(`string_window.lua`), opened from the preset bar side by side below it, and
-closed with the configuration window (its X, the RailBow button, E or Esc).
+manager (`preset_manager.lua`; its eye hides a preset from the drop-down,
+`presets.visible`) and the export / import window
+(`string_window.lua`), opened from the preset bar side by side below it, the
+settings and clear filters windows (`settings_window.lua`, `clear_window.lua`)
+beside it, and closed with the configuration window (its X, the RailBow button, E or Esc).
 `refresh.lua` redraws whichever of them are open after the presets change.
 
 Presets also travel as blueprints, as in Bézierio (`scripts/preset_blueprint.lua`):
@@ -184,8 +186,15 @@ preset it carries at once instead of opening the import window.
 
 To look at them: `tests/look.sh` (or the VS Code task "Look at the GUI") opens
 them in the game with a few presets, using the `look` scenario of the test mod,
-and saves a screenshot. The game's window shows for a few seconds (screenshots
-need graphics, which the headless test runs don't have).
+and saves a screenshot. The game needs a window (screenshots need graphics,
+which the headless test runs don't have): it opens windowed at a fixed UI scale
+(1.25), and minimised as soon as it shows if `xdotool` is installed (the game
+runs on XWayland for it). `tests/look.sh portal`
+builds the mod portal's scenes instead (the `portal` scenario: track, signals, a
+preset laid with instant build, the window open on it) and saves
+`portal-<scene>.png`, to look at before copying them to `mod-portal/images`.
+Either way, a Lua error closes the game and look.sh prints it. Custom styles
+(the striped table) are in `prototypes/style.lua`.
 
 Every element that does something has tags `{group = ..., action = ...}` plus
 what the action needs (a preset's `index`, a picker's `offset`). `events.lua`

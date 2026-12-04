@@ -15,6 +15,7 @@ Version: 0.0.0
     - All the tiles (or ghosts) a selection lays are one undo item, however long they take and whatever you do meanwhile.
     - "Work per tick" replaces the rail and tile calculations per tick settings: one budget for each tick's work, shared equally between the players with selections being worked on, so one player's big selection no longer holds up everyone else's. A small selection is done in a tick.
     - Where two rails weigh the same on a tile, the nearer band, then the right side, gets it, instead of whichever rail was added first.
+    - The windows are split into sections (a bar at the top, the contents sunk in), and lists have alternating row shading.
   Features:
     - Rails from other mods, such as Naked Rails, can be selected and get tiles.
     - Preset manager window: select, reorder, rename, copy and delete presets.
@@ -25,6 +26,7 @@ Version: 0.0.0
     - Settings window (the gear in the configuration window's title bar): the cover tiles for shift + drag, in order.
     - Clearing, for each preset: "Clear trees, rocks and cliffs" marks them for deconstruction (or removes them, with instant build) on the tiles the preset lays. Its filters window lists every tree, rock and cliff in the game under its kind: tick the kinds, press the ones to spare (blacklist, the default; none pressed: everything) or the only ones to clear (whitelist). Exchange strings and blueprints carry it.
     - Click the arrow between the tile pickers to swap the preset's sides.
+    - The preset manager's eye button hides a preset from the drop-down (not the selected one, nor the last one shown).
     - Built-in presets: new players get Rainbow, Port and starboard, Hazard edges and Stone path after Default, and with the Color Coding mod, RailBow (a ten-tile rainbow across both sides) and rainbows of its coloured concrete and stone path.
   Bugfixes:
     - Fixed importing a preset: every tile came out empty.

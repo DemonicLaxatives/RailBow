@@ -54,8 +54,8 @@ function common.shown_tile(name)
     return name and prototypes.tile[name] and name or nil
 end
 
---- Where the preset manager (column 0), the export / import window (column 1)
---- the settings window (column 2) and the clear filters window (column 3) open: side by side, below the configuration window. Centred without it.
+--- Where the preset manager (column 0) and the export / import window (column 1)
+--- open: side by side, below the configuration window. Centred without it.
 --- @param player LuaPlayer
 --- @param frame LuaGuiElement
 --- @param column integer
@@ -71,10 +71,31 @@ function common.place_below_main(player, frame, column)
         y = main.location.y + common.BELOW_MAIN_OFFSET * scale,
     }
 end
---- The configuration window's height (about), and the preset manager's width
+--- Where the settings window (row 0) and the clear filters window (row 1) open:
+--- to the right of the configuration window, one above the other. Centred
+--- without it.
+--- @param player LuaPlayer
+--- @param frame LuaGuiElement
+--- @param row integer
+function common.place_beside_main(player, frame, row)
+    local main = player.gui.screen[common.MAIN]
+    if not main then
+        frame.force_auto_center()
+        return
+    end
+    local scale = player.display_scale
+    frame.location = {
+        x = main.location.x + common.MAIN_WIDTH * scale,
+        y = main.location.y + row * common.BESIDE_MAIN_ROW * scale,
+    }
+end
+--- The configuration window's height and width (about), the preset manager's
+--- and the export window's width and a gap, and the settings window's height
 --- and a gap, at display scale 1.
-common.BELOW_MAIN_OFFSET = 280
-common.BELOW_MAIN_COLUMN = 420
+common.BELOW_MAIN_OFFSET = 250
+common.BELOW_MAIN_COLUMN = 460
+common.MAIN_WIDTH = 930
+common.BESIDE_MAIN_ROW = 215
 
 --- A window's title bar: the title, a handle to drag the window by, and a close
 --- button (named `close_name`).

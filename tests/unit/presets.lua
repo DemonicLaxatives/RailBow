@@ -96,6 +96,28 @@ do
     h.equal(presets.from_exchange({ name = "old", tiles = {} }, exists).clear, nil, "clear: 1.2.5 strings have none")
 end
 
+-- Hiding: never the selected one shown hidden, never the last shown one.
+do
+    local tool = tool_with(4, 2)
+    h.equal(presets.set_hidden(tool, 3, true), true, "hide: another preset")
+    h.equal(table.concat(presets.visible(tool), ","), "1,2,4", "hide: gone from the drop-down")
+    h.equal(presets.select(tool, 3), false, "hide: a hidden one can't be selected")
+    h.equal(presets.set_hidden(tool, 2, true), true, "hide: the selected one")
+    h.equal(tool.selected_preset, 1, "hide: the nearest shown one before it selected")
+    h.equal(presets.set_hidden(tool, 1, true), true, "hide: the first")
+    h.equal(tool.selected_preset, 4, "hide: none before, the one after")
+    h.equal(presets.can_hide(tool, 4), false, "hide: not the last shown one")
+    h.equal(presets.set_hidden(tool, 4, true), false, "hide: refused")
+    h.equal(presets.delete(tool, 4), true, "hide: delete the only shown one")
+    h.equal(tool.selected_preset, 3, "hide: the one before selected")
+    h.equal(tool.presets[3].hidden, nil, "hide: and shown again")
+    h.equal(presets.set_hidden(tool, 1, false), true, "show again")
+    h.equal(presets.to_exchange(tool.presets[2]).hidden, nil, "hide: not in exchange strings")
+    tool.presets[3].hidden = true
+    presets.repair(tool)
+    h.equal(tool.presets[3].hidden, nil, "hide: repair shows the selected one")
+end
+
 -- Adding: at the end, "Preset <n>" unless named.
 do
     local tool = presets.new_tool()

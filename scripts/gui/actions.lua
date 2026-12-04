@@ -83,7 +83,8 @@ end
 
 --- The drop-down: select a preset.
 function actions.preset.switch(player, element)
-    presets.select(tool_of(player), element.selected_index)
+    local tool = tool_of(player)
+    presets.select(tool, presets.visible(tool)[element.selected_index])
     refresh(player)
 end
 
@@ -193,6 +194,15 @@ function actions.preset.toggle_clear_entity(player, element)
         clear.entities = kept
         element.toggled = added
     end, true)
+end
+
+--- The manager's eye: hide a preset from the drop-down, or show it again.
+function actions.preset.toggle_hidden(player, element)
+    local tool = tool_of(player)
+    local index = element.tags.index --[[@as integer]]
+    local preset = tool.presets[index]
+    presets.set_hidden(tool, index, not (preset and preset.hidden))
+    refresh(player)
 end
 
 --- The manager's arrows: move a preset up or down.

@@ -10,13 +10,15 @@ local function set_up(player)
   tool.presets = {
     { name = "Rainbow", mode = "vote", tiles = { [-3] = "refined-concrete", [-2] = "concrete", [-1] = "stone-path", [1] = "stone-path", [2] = "concrete", [3] = "refined-concrete" } },
     { name = "Concrete both sides", mode = "vote", tiles = { [-2] = "concrete", [-1] = "concrete", [1] = "concrete", [2] = "concrete" } },
-    { name = "Stone path", mode = "vote", tiles = { [1] = "stone-path" } },
+    { name = "Stone path", mode = "vote", tiles = { [1] = "stone-path" }, hidden = true },
   }
   tool.selected_preset = 1
   dev("set_tool", P, tool)
   dev("click", P, "railbow_button")
   dev("click", P, "preset_manager_button")
   dev("click", P, "preset_export")
+  dev("click", P, "settings_button")
+  dev("click", P, "clear_filters_button")
 end
 
 script.on_event(defines.events.on_tick, function(e)
