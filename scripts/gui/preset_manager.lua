@@ -5,7 +5,8 @@
 ---
 --- Element names: preset_manager_table, per row i preset_manager_label_<i> (or
 --- preset_manager_name_<i> while renaming), preset_manager_up_<i>, _down_<i>,
---- _rename_<i>, _copy_<i>, _delete_<i>; preset_manager_new;
+--- _rename_<i>, _copy_<i>, _delete_<i>; preset_manager_new,
+--- preset_manager_export_book;
 --- railbow_preset_manager_close.
 local common = require("scripts.gui.common")
 
@@ -128,6 +129,8 @@ function lib.open(player)
     bottom.style.top_margin = 8
     common.tool_button(bottom, { name = "preset_manager_new", sprite = "utility/add", tooltip = { "tooltips.railbow-add-preset" },
         tags = { group = "preset", action = "new" } })
+    common.tool_button(bottom, { name = "preset_manager_export_book", sprite = "item/blueprint-book",
+        tooltip = { "tooltips.railbow-export-book" }, tags = { group = "preset", action = "export_book" } })
 
     common.place_below_main(player, frame, 0)
     lib.refresh(player)

@@ -19,6 +19,7 @@ scripts/presets.lua     presets: add, copy, delete, select, move, rename, repair
 scripts/progress.lua    the work: costs, sharing a tick's budget, how far a
                         calculation has got (no game access: unit tested)
 scripts/names.lua       the names RailBow gives presets, from the locale
+scripts/preset_blueprint.lua  presets as blueprints and a book, and back (see The windows)
 scripts/direction.lua   which way trains go over each rail, from the signals
                         (adapted from Train Signal Visualizer, MIT)
 scripts/masks/          per rail type and direction, the tiles at each offset;
@@ -129,6 +130,17 @@ manager (`preset_manager.lua`) and the export / import window
 closed with the configuration window (its X, the RailBow button, E or Esc).
 `refresh.lua` redraws whichever of them are open after the presets change.
 
+Presets also travel as blueprints, as in Bézierio (`scripts/preset_blueprint.lua`):
+the export window's "Export as blueprint" puts the selected preset in the cursor
+as a blueprint, a straight rail heading north with a rail signal on its east
+side for trains going north, and the tiles the preset lays around it for them
+(left of travel on the west, as in the window; the gui test builds it and checks
+RailBow lays the same tiles);
+the rail carries the exchange string as a `railbow` tag. The manager's book
+button puts every preset in a book of such blueprints. While the player holds one
+(or a book, or one from the library), the preset bar's import button adds every
+preset it carries at once instead of opening the import window.
+
 To look at them: `tests/look.sh` (or the VS Code task "Look at the GUI") opens
 them in the game with a few presets, using the `look` scenario of the test mod,
 and saves a screenshot. The game's window shows for a few seconds (screenshots
@@ -216,8 +228,9 @@ offers hooks that do what the engine does and raise the mod's real handlers:
 - `gui`: the window, the preset bar (switch, new, rename, copy, delete; names
   translated, a rename before the translation kept), the tile
   pickers (copy and paste, the game's own clearing in either order), the mode
-  drop-down, export and import (and a 1.2.5 string), the preset manager, the status line and loading
-  bar, closing.
+  drop-down, export and import (and a 1.2.5 string), presets as a blueprint and
+  a book and back through the import button, the preset manager, the status line
+  and loading bar, closing.
 - `build`: the sides by signal direction (chain signals too), gaps, ghosts or
   instant (cheat mode, the setting, the editor), empty presets, removed tiles,
   signals alone, the queue, work per tick (a small selection in one tick, rails

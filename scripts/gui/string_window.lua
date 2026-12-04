@@ -6,8 +6,8 @@
 --- Exchange strings are the preset's name, tiles and mode as JSON, encoded the
 --- way the game's are (presets.to_exchange); 1.2.5's still import.
 ---
---- Element names: export_string (export), import_string and import_confirm
---- (import); railbow_string_window_close.
+--- Element names: export_string and export_blueprint (export), import_string and
+--- import_confirm (import); railbow_string_window_close.
 local common = require("scripts.gui.common")
 local presets = require("scripts.presets")
 
@@ -23,12 +23,18 @@ function lib.get(player)
     return player.gui.screen[lib.NAME]
 end
 
+--- A preset's exchange string.
+--- @param preset RailBowPreset
+--- @return string
+function lib.encode(preset)
+    return helpers.encode_string(helpers.table_to_json(presets.to_exchange(preset))) --[[@as string]]
+end
+
 --- The selected preset's exchange string.
 --- @param player LuaPlayer
 --- @return string
 function lib.export_string(player)
-    local preset = presets.selected(storage.railbow_tools[player.index]) --[[@as RailBowPreset]]
-    return helpers.encode_string(helpers.table_to_json(presets.to_exchange(preset))) --[[@as string]]
+    return lib.encode(presets.selected(storage.railbow_tools[player.index]) --[[@as RailBowPreset]])
 end
 
 --- The preset in an exchange string, or a message saying what's wrong with it;
@@ -81,10 +87,19 @@ function lib.open(player, mode)
     if mode == "export" then
         box.read_only = true
         box.select_all()
+    end
+    local buttons = content.add { type = "flow", direction = "horizontal" }
+    local filler = buttons.add { type = "empty-widget" }
+    filler.style.horizontally_stretchable = true
+    if mode == "export" then
+        buttons.add {
+            type = "button",
+            name = "export_blueprint",
+            caption = { "button.railbow-export-blueprint" },
+            tooltip = { "tooltips.railbow-export-blueprint" },
+            tags = { group = "preset", action = "export_blueprint" },
+        }
     else
-        local buttons = content.add { type = "flow", direction = "horizontal" }
-        local filler = buttons.add { type = "empty-widget" }
-        filler.style.horizontally_stretchable = true
         buttons.add {
             type = "button",
             name = "import_confirm",

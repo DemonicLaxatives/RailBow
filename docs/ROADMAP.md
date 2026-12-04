@@ -14,7 +14,6 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - GUI refinements
   - make it look just generally nicer
-- bezerio style preset import/export workflow
 - tile builds go into the undo/redo bucket as a single item per job
 - improve the mod description
 - null-tile prototype, our own tile handled differently, used to mark existing tiles for deconstruction if it's chosen.
@@ -25,6 +24,7 @@ What's left to do. Done work isn't listed: the git history has it.
 - built in presets
   - if https://mods.factorio.com/mod/color-coding is installed - add raibows, (will need to mark it as an optional dependacy)
 - swap the sides of a preset, by clicking on the direcion of travel element, flip it upside down
+- Tree, rock, and cliff clearing, with explicit user configurable deconstruction planner style fileters on prototypes.
 
 ## Later
 

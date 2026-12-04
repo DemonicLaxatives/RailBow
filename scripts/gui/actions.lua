@@ -8,6 +8,7 @@ local common = require("scripts.gui.common")
 local main_window = require("scripts.gui.main_window")
 local names = require("scripts.names")
 local pattern = require("scripts.pattern")
+local preset_blueprint = require("scripts.preset_blueprint")
 local preset_manager = require("scripts.gui.preset_manager")
 local presets = require("scripts.presets")
 local refresh = require("scripts.gui.refresh")
@@ -155,9 +156,15 @@ function actions.preset.rename(player, element)
     refresh(player)
 end
 
---- Export / import: open that window, or close it if it's showing already.
+--- Export / import: open that window, or close it if it's showing already. Import
+--- while holding a preset blueprint or book: its presets added at once.
 function actions.preset.toggle_strings(player, element)
     local mode = element.tags.mode --[[@as RailBowStringMode]]
+    if mode == "import" and preset_blueprint.holds_presets(player) then
+        preset_blueprint.import(player)
+        refresh(player)
+        return
+    end
     local frame = string_window.get(player)
     if frame and frame.tags.mode == mode then
         string_window.close(player)
@@ -183,6 +190,16 @@ function actions.preset.import(player)
     presets.select(tool, presets.add(tool, preset.tiles, preset.name, preset.mode))
     string_window.close(player)
     refresh(player)
+end
+
+--- The Export Preset window's button: the selected preset as a blueprint, in the cursor.
+function actions.preset.export_blueprint(player)
+    preset_blueprint.export_blueprint(player)
+end
+
+--- The preset manager's book button: every preset in a blueprint book, in the cursor.
+function actions.preset.export_book(player)
+    preset_blueprint.export_book(player)
 end
 
 --- The preset bar's list button: open or close the preset manager.

@@ -344,6 +344,83 @@ step("a tile from a removed mod shows as empty, and stays in the preset", functi
   equal(tiles(1)[2], "no-such-tile", "kept (the mod may come back)")
 end)
 
+-- Presets as blueprints: the selected one from the export window, all of them
+-- as a book from the manager; the import button takes them back while held.
+local function held(player) return player.cursor_stack.valid_for_read and player.cursor_stack or nil end
+step("export as blueprint: the selected preset in the cursor, the rail carrying it", function(player)
+  if not player.gui.screen.railbow_string_window then dev("click", P, "preset_export") end
+  dev("click", P, "export_blueprint")
+  local bp = held(player)
+  check(bp and bp.is_blueprint, "a blueprint in the cursor")
+  local preset = flow.tool().presets[selected()]
+  equal(bp.label, preset.name, "labelled with the preset's name")
+  local tag = bp.get_blueprint_entity_tag(1, "railbow")
+  check(type(tag) == "table" and type(tag.preset) == "string", "the rail tagged with the exchange string")
+  equal(bp.get_blueprint_entities()[1].name, "straight-rail", "a straight rail")
+  check(#bp.get_blueprint_tiles() > 0, "and the preset's tiles")
+end)
+
+step("the blueprint built, rail and signal, gets the tiles it shows", function(player)
+  local bp = held(player)
+  local surface, dx = player.surface, 100
+  flow.prepare_ground(surface, dx - 20, -20, dx + 20, 20)
+  player.cheat_mode = true
+  local built = {}
+  for _, e in ipairs(bp.get_blueprint_entities()) do
+    built[#built + 1] = surface.create_entity { name = e.name, position = { e.position.x + dx, e.position.y }, direction = e.direction, force = "player" }
+  end
+  equal(#built, 2, "a rail and a signal")
+  equal(built[2] and built[2].type, "rail-signal", "the signal")
+  check(built[2] and #built[2].get_connected_rails() > 0, "on the rail")
+  dev("select", P, built)
+end, "idle")
+
+step("  (the same tiles)", function(player)
+  local bp = held(player)
+  local tiles = bp.get_blueprint_tiles()
+  local same = 0
+  for _, t in ipairs(tiles) do
+    if player.surface.get_tile(t.position.x + 100, t.position.y).name == t.name then same = same + 1 end
+  end
+  equal(same, #tiles, "every tile as in the blueprint")
+end)
+
+step("import while holding it: added at once, selected", function(player)
+  local n = #flow.tool().presets
+  local source = flow.tool().presets[selected()]
+  dev("click", P, "preset_import")
+  equal(#flow.tool().presets, n + 1, "one added")
+  equal(selected(), n + 1, "selected")
+  local copy = flow.tool().presets[n + 1]
+  equal(copy.name, source.name, "its name")
+  equal(copy.tiles[1], source.tiles[1], "its tiles")
+  equal(copy.mode, source.mode, "its mode")
+  local w = player.gui.screen.railbow_string_window
+  check(not (w and w.tags.mode == "import"), "no import window")
+end)
+
+step("the manager's book button: every preset in a book", function(player)
+  if not player.gui.screen.railbow_preset_manager then dev("click", P, "preset_manager_button") end
+  dev("click", P, "preset_manager_export_book")
+  local book = held(player)
+  check(book and book.is_blueprint_book, "a book in the cursor")
+  equal(book.get_inventory(defines.inventory.item_main).get_item_count(), #flow.tool().presets, "a blueprint per preset")
+end)
+
+step("import while holding the book: every preset added", function(player)
+  local n = #flow.tool().presets
+  dev("click", P, "preset_import")
+  equal(#flow.tool().presets, 2 * n, "all added")
+  equal(flow.tool().presets[n + 1].name, flow.tool().presets[1].name, "in order")
+  player.clear_cursor()
+end)
+
+step("import with nothing held: the import window, as before", function(player)
+  dev("click", P, "preset_import")
+  check(player.gui.screen.railbow_string_window and el("import_string"), "the import window")
+  dev("click", P, "preset_import")
+end)
+
 -- The status line: a selection worked on slowly (work per tick 100: some 3 rails a tick).
 local surface
 step("while a selection is worked on: the loading bar", function(player)
