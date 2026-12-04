@@ -11,9 +11,10 @@ common.MAIN = "railbow_window"
 common.MANAGER = "railbow_preset_manager"
 common.STRINGS = "railbow_string_window"
 common.SETTINGS = "railbow_settings_window"
+common.FILTERS = "railbow_clear_window"
 --- The windows, searched in this order. (Up to 1.2.x the export and import
 --- windows had names of their own: on_configuration_changed closes those too.)
-common.WINDOWS = { common.MAIN, common.MANAGER, common.STRINGS, common.SETTINGS }
+common.WINDOWS = { common.MAIN, common.MANAGER, common.STRINGS, common.SETTINGS, common.FILTERS }
 common.OLD_WINDOWS = { "export_string_window", "import_string_window" }
 
 --- @param element LuaGuiElement
@@ -54,7 +55,7 @@ function common.shown_tile(name)
 end
 
 --- Where the preset manager (column 0), the export / import window (column 1)
---- and the settings window (column 2) open: side by side, below the configuration window. Centred without it.
+--- the settings window (column 2) and the clear filters window (column 3) open: side by side, below the configuration window. Centred without it.
 --- @param player LuaPlayer
 --- @param frame LuaGuiElement
 --- @param column integer

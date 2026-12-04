@@ -5,6 +5,7 @@
 --- Groups: window (open, close), preset (the preset bar, the preset manager and
 --- the export / import window), tile (the tile pickers), settings (the settings
 --- window).
+local clear_window = require("scripts.gui.clear_window")
 local common = require("scripts.gui.common")
 local main_window = require("scripts.gui.main_window")
 local names = require("scripts.names")
@@ -29,6 +30,7 @@ local function close_all(player)
     preset_manager.close(player)
     string_window.close(player)
     settings_window.close(player)
+    clear_window.close(player)
     local frame = main_window.get(player)
     if frame then frame.destroy() end
 end
@@ -62,6 +64,9 @@ function actions.window.close(player, element)
         main_window.refresh(player)
     elseif name == common.SETTINGS then
         settings_window.close(player)
+    elseif name == common.FILTERS then
+        clear_window.close(player)
+        main_window.refresh(player)
     end
 end
 
@@ -138,6 +143,58 @@ function actions.preset.swap_sides(player)
     string_window.refresh(player)
 end
 
+--- Changes what the selected preset clears, then shows it again.
+--- @param player LuaPlayer
+--- @param change fun(clear: RailBowClear)
+--- @param keep_filters boolean|nil  # the filters window as it is (it shows the change already)
+local function change_clear(player, change, keep_filters)
+    local preset = presets.selected(tool_of(player))
+    if not preset then return end
+    local clear = preset.clear or presets.default_clear()
+    change(clear)
+    preset.clear = presets.valid_clear(clear)
+    main_window.refresh(player)
+    if not keep_filters then clear_window.refresh(player) end
+    string_window.refresh(player)
+end
+
+--- The "Clear trees, rocks and cliffs" checkbox.
+function actions.preset.set_clear_on(player, element)
+    change_clear(player, function(clear) clear.on = element.state end)
+end
+
+--- The tree button beside it: open or close the clear filters window.
+function actions.preset.toggle_clear_filters(player)
+    if clear_window.get(player) then clear_window.close(player) else clear_window.open(player) end
+    main_window.refresh(player)
+end
+
+--- A Clear trees / rocks / cliffs checkbox.
+function actions.preset.set_clear_kind(player, element)
+    change_clear(player, function(clear) clear[element.tags.kind --[[@as string]]] = element.state end)
+end
+
+--- The clear list's drop-down: whitelist or blacklist.
+function actions.preset.set_clear_list(player, element)
+    change_clear(player, function(clear) clear.list = presets.CLEAR_LISTS[element.selected_index] end)
+end
+
+--- An entity's button in the clear filters window: on the list, or off it.
+function actions.preset.toggle_clear_entity(player, element)
+    local name = element.tags.entity --[[@as string]]
+    -- (not rebuilt: the list would scroll back to the top)
+    change_clear(player, function(clear)
+        local kept = {}
+        for _, entity in ipairs(clear.entities) do
+            if entity ~= name then kept[#kept + 1] = entity end
+        end
+        local added = #kept == #clear.entities
+        if added then kept[#kept + 1] = name end
+        clear.entities = kept
+        element.toggled = added
+    end, true)
+end
+
 --- The manager's arrows: move a preset up or down.
 function actions.preset.move(player, element)
     local tags = element.tags
@@ -201,7 +258,7 @@ function actions.preset.import(player)
     end
     if note then player.print(note, { color = { 1, 0.8, 0.4 } }) end
     local tool = tool_of(player)
-    presets.select(tool, presets.add(tool, preset.tiles, preset.name, preset.mode))
+    presets.select(tool, presets.add(tool, preset.tiles, preset.name, preset.mode, preset.clear))
     string_window.close(player)
     refresh(player)
 end

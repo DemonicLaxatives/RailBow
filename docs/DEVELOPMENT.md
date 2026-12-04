@@ -74,6 +74,17 @@ or set first with instant build; a tile nothing covers is left out. A normal
 selection is as before: ghosts skip such places, instant build sets the tile
 anyway. (No super force: for tiles it would be the same.)
 
+**Clearing.** A preset's `clear` (`presets.lua`, RailBowClear: on or off, the
+kinds ticked, then a blacklist or whitelist of entities; nil for the defaults,
+off with an empty blacklist; edited in `scripts/gui/clear_window.lua`, copied
+into the calculation): when on, before a batch is laid, the trees, rocks
+(simple entities the deconstruction planner counts as rocks) and cliffs
+standing on its tiles that `presets.clears` says go are marked for
+deconstruction, or destroyed with instant build, in the calculation's undo
+item. One search over the batch's bounds, then only those on one of its tiles.
+The game marks cliffs only for a force with cliff explosives. Exchange strings
+carry it (1.2.5 ignores it).
+
 **Offsets and sides.** Negative offsets go on the left of the direction of
 travel, positive on the right (the arrow in the window). On a rail trains can
 take both ways (no signals in the selection say otherwise) both sides get the

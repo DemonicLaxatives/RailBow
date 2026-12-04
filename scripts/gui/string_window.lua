@@ -49,7 +49,7 @@ function lib.parse(text)
     if not data then return nil, { "railbow-message.import-not-a-string" } end
     local preset, problem, dropped = presets.from_exchange(data, function(name)
         return prototypes.tile[name] ~= nil
-    end)
+    end, function(name) return prototypes.entity[name] ~= nil end)
     if not preset then
         return nil, { problem == "not-a-table" and "railbow-message.import-not-a-table" or "railbow-message.import-missing-fields" }
     end

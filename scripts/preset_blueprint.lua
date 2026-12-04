@@ -190,7 +190,7 @@ function lib.import(player)
     for _, text in ipairs(held_strings(player)) do
         local preset, _, note = string_window.parse(text)
         if preset then
-            presets.select(tool, presets.add(tool, preset.tiles, preset.name, preset.mode))
+            presets.select(tool, presets.add(tool, preset.tiles, preset.name, preset.mode, preset.clear))
             imported = imported + 1
             if note then dropped = dropped + 1 end
         end

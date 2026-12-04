@@ -40,6 +40,52 @@ local function remove(calculation, surface, player, positions)
     end
 end
 
+--- The kind (RailBowClear's toggles) of a tree, rock or cliff; nil for other
+--- simple entities (rocks are those the deconstruction planner's rock filter counts).
+--- @param e LuaEntity
+--- @return string|nil
+local function kind_of(e)
+    if e.type == "tree" then return "trees" end
+    if e.type == "cliff" then return "cliffs" end
+    if e.prototype.count_as_rock_for_filtered_deconstruction then return "rocks" end
+    return nil
+end
+
+--- Clears the trees, rocks and cliffs the preset clears (calculation.clear,
+--- presets.clears) standing on some tiles, by the player: marked for
+--- deconstruction, or with instant build removed at once, in the calculation's
+--- undo item.
+--- @param calculation RailBowCalculation
+--- @param surface LuaSurface
+--- @param player LuaPlayer|nil
+--- @param tiles {name: string, position: {x: number, y: number}}[]
+local function clear(calculation, surface, player, tiles)
+    -- (one search over the tiles' bounds, then only what stands on one of them)
+    local at, x0, y0, x1, y1 = {}, math.huge, math.huge, -math.huge, -math.huge
+    for _, t in ipairs(tiles) do
+        local x, y = math.floor(t.position.x), math.floor(t.position.y)
+        at[x .. "," .. y] = true
+        x0, y0, x1, y1 = math.min(x0, x), math.min(y0, y), math.max(x1, x + 1), math.max(y1, y + 1)
+    end
+    for _, e in ipairs(surface.find_entities_filtered { area = { { x0, y0 }, { x1, y1 } }, type = { "tree", "simple-entity", "cliff" } }) do
+        local box, on = e.bounding_box, false
+        for x = math.floor(box.left_top.x), math.ceil(box.right_bottom.x) - 1 do
+            for y = math.floor(box.left_top.y), math.ceil(box.right_bottom.y) - 1 do
+                on = on or at[x .. "," .. y] == true
+            end
+        end
+        if on and presets.clears(calculation.clear, e.name, kind_of(e)) then
+            local undo_index = player and undo.index(calculation.undo, player)
+            if calculation.instant_build then
+                e.destroy { raise_destroy = true, player = player, undo_index = undo_index }
+            elseif not e.to_be_deconstructed() then
+                e.order_deconstruction(calculation.force_index, player, undo_index)
+            end
+            if player then undo.after(calculation.undo, player) end
+        end
+    end
+end
+
 --- A force selection: the cover to lay first under each tile whose ground can't
 --- take it (scripts/cover.lua), as {name, position} lists, bottom layer first.
 --- Tiles nothing can cover are left out of `tiles`; covered ones stay.
@@ -73,13 +119,15 @@ end
 --- in the calculation's undo item. Ghosts skip tiles that are that already, and
 --- places a ghost can't go (water, for most tiles). A force selection lays cover
 --- first where the ground can't take a tile. The null tile's places are cleared
---- instead (remove).
+--- instead (remove). Trees, rocks and cliffs on any of them go first, as the
+--- preset says (clear).
 --- @param calculation RailBowCalculation
 --- @param surface LuaSurface
 --- @param tiles {name: string, position: {x: number, y: number}}[]  # positions: tile centres
 local function lay(calculation, surface, tiles)
     local player = game.get_player(calculation.player_index)
     if not (player and player.valid) then player = nil end
+    if calculation.clear and calculation.clear.on then clear(calculation, surface, player, tiles) end
     local cleared, kept = {}, {}
     for _, t in ipairs(tiles) do
         if t.name == presets.NULL_TILE then cleared[#cleared + 1] = t.position else kept[#kept + 1] = t end

@@ -9,6 +9,19 @@
 --- @field name string
 --- @field tiles table<integer, string>  # tile name by offset (-10..10, not 0); gaps allowed
 --- @field mode string                  # where sides meet: a pattern.MODES ("nearest", "left", "right")
+--- @field clear RailBowClear|nil         # what selections clear from the tiles they lay (nil: the defaults, off)
+
+--- Trees, rocks and cliffs a preset's selections clear (presets.clears): when
+--- on, those of the kinds ticked; of those, on a blacklist all but the listed
+--- ones, on a whitelist only the listed ones. Defaults (no clear): off, every
+--- kind ticked, an empty blacklist (so turned on, it clears everything).
+--- @class RailBowClear
+--- @field on boolean
+--- @field trees boolean
+--- @field rocks boolean
+--- @field cliffs boolean
+--- @field list "whitelist"|"blacklist"
+--- @field entities string[]              # the entities toggled in the filters window (trees, rocks, cliffs)
 
 --- @class RailBowSelectionTool
 --- @field presets RailBowPreset[]
@@ -32,6 +45,10 @@ presets.NULL_TILE = "railbow-null-tile"
 presets.MIN_OFFSET = -10
 presets.MAX_OFFSET = 10
 
+--- Clearing: the kinds (RailBowClear's toggles) and the lists.
+presets.CLEAR_KINDS = { "trees", "rocks", "cliffs" }
+presets.CLEAR_LISTS = { "blacklist", "whitelist" }
+
 --- The names RailBow gives presets, in English: the game translates them
 --- afterwards (scripts/names.lua, the locale's railbow-preset-name).
 presets.DEFAULT_NAME = "Default"
@@ -48,12 +65,58 @@ local function copy_tiles(tiles)
     return out
 end
 
+--- The clear setting a preset without one has: off, every kind, an empty blacklist.
+--- @return RailBowClear
+function presets.default_clear()
+    return { on = false, trees = true, rocks = true, cliffs = true, list = "blacklist", entities = {} }
+end
+
+--- A clear setting as it should be, from anything (a save, an exchange string):
+--- what's missing or wrong takes the default; unknown entities (and duplicates)
+--- are left out. Nil for the defaults themselves (nothing to keep).
+--- @param data any
+--- @param entity_exists (fun(name: string): boolean)|nil  # nil: any name
+--- @return RailBowClear|nil
+function presets.valid_clear(data, entity_exists)
+    if type(data) ~= "table" then return nil end
+    local out = {
+        on = data.on == true,
+        trees = data.trees ~= false, rocks = data.rocks ~= false, cliffs = data.cliffs ~= false,
+        list = data.list == "whitelist" and "whitelist" or "blacklist",
+        entities = {},
+    }
+    local seen = {}
+    if type(data.entities) == "table" then
+        for _, name in ipairs(data.entities) do
+            if type(name) == "string" and not seen[name] and (not entity_exists or entity_exists(name)) then
+                seen[name] = true
+                out.entities[#out.entities + 1] = name
+            end
+        end
+    end
+    if not out.on and out.trees and out.rocks and out.cliffs and out.list == "blacklist" and #out.entities == 0 then return nil end
+    return out
+end
+
+--- Whether a preset's clear setting clears an entity (see RailBowClear).
+--- @param clear RailBowClear|nil
+--- @param name string
+--- @param kind string|nil  # "trees", "rocks", "cliffs" (nil: none of them, such as a non-rock simple entity)
+--- @return boolean
+function presets.clears(clear, name, kind)
+    if not (clear and clear.on and kind and clear[kind]) then return false end
+    local listed = false
+    for _, entity in ipairs(clear.entities) do listed = listed or entity == name end
+    return listed == (clear.list == "whitelist")
+end
+
 --- @param name string
 --- @param tiles table<integer, string>|nil
 --- @param mode string|nil  # "nearest" unless given
+--- @param clear RailBowClear|nil
 --- @return RailBowPreset
-function presets.new(name, tiles, mode)
-    return { name = name, tiles = tiles or {}, mode = valid_mode(mode) }
+function presets.new(name, tiles, mode, clear)
+    return { name = name, tiles = tiles or {}, mode = valid_mode(mode), clear = presets.valid_clear(clear) }
 end
 
 --- Whether new players get the built-in presets (the test mod turns it off).
@@ -86,9 +149,9 @@ end
 --- @param name string|nil
 --- @param mode string|nil
 --- @return integer  # its index
-function presets.add(tool, tiles, name, mode)
+function presets.add(tool, tiles, name, mode, clear)
     local index = #tool.presets + 1
-    tool.presets[index] = presets.new(name or presets.numbered_name(index), tiles, mode)
+    tool.presets[index] = presets.new(name or presets.numbered_name(index), tiles, mode, clear)
     return index
 end
 
@@ -99,7 +162,7 @@ end
 function presets.copy(tool, index)
     local preset = tool.presets[index]
     if not preset then return nil end
-    return presets.add(tool, copy_tiles(preset.tiles), presets.copy_name(preset.name), preset.mode)
+    return presets.add(tool, copy_tiles(preset.tiles), presets.copy_name(preset.name), preset.mode, preset.clear)
 end
 
 --- Deletes a preset, unless it's the last one. The selected preset stays
@@ -192,6 +255,7 @@ function presets.repair(tool)
         if type(preset.tiles) ~= "table" then preset.tiles = {} end
         if type(preset.name) ~= "string" then preset.name = presets.numbered_name(i) end
         preset.mode = valid_mode(preset.mode)
+        preset.clear = presets.valid_clear(preset.clear)
     end
     if not tool.presets[tool.selected_preset] then tool.selected_preset = 1 end
     tool.opened_preset = nil
@@ -221,22 +285,25 @@ function presets.valid_offset(d)
 end
 
 --- What an exchange string holds (before JSON and encoding): the preset itself,
---- as 1.2.5 wrote it, so strings shared since then still import.
+--- as 1.2.5 wrote it, so strings shared since then still import (and clear, when
+--- it clears something).
 --- @param preset RailBowPreset
 --- @return table
 function presets.to_exchange(preset)
-    return { name = preset.name, tiles = copy_tiles(preset.tiles), mode = valid_mode(preset.mode) }
+    return { name = preset.name, tiles = copy_tiles(preset.tiles), mode = valid_mode(preset.mode), clear = presets.valid_clear(preset.clear) }
 end
 
 --- The preset an exchange string holds (after decoding and JSON), or why not.
 --- Offsets come back as numbers (JSON makes them strings, or an array's indices);
---- tiles that don't exist here, or at an offset out of range, are left out.
+--- tiles that don't exist here, or at an offset out of range, are left out, and
+--- so are entities to clear that don't exist here.
 --- @param data any
 --- @param tile_exists fun(name: string): boolean
+--- @param entity_exists (fun(name: string): boolean)|nil  # nil: any name
 --- @return RailBowPreset|nil
 --- @return string|nil  # the problem: "not-a-table", "missing-fields"
 --- @return integer     # tiles left out
-function presets.from_exchange(data, tile_exists)
+function presets.from_exchange(data, tile_exists, entity_exists)
     if type(data) ~= "table" then return nil, "not-a-table", 0 end
     if type(data.name) ~= "string" or type(data.tiles) ~= "table" then return nil, "missing-fields", 0 end
     local tiles, dropped = {}, 0
@@ -248,7 +315,7 @@ function presets.from_exchange(data, tile_exists)
             dropped = dropped + 1
         end
     end
-    return presets.new(data.name, tiles, data.mode), nil, dropped
+    return presets.new(data.name, tiles, data.mode, presets.valid_clear(data.clear, entity_exists)), nil, dropped
 end
 
 return presets

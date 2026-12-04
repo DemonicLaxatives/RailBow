@@ -385,6 +385,96 @@ step("a removed player's calculations go with them", function()
   set_global("railbow-work-per-tick", 4000)
 end)
 
+-- The configuration window, for the selected preset (then closed, with the clear filters window).
+local function in_window(fn)
+  if not flow.el("railbow_window") then dev("click", P, "railbow_button") end
+  fn()
+  dev("click", P, "railbow_window_close")
+end
+local function in_filters(fn)
+  in_window(function()
+    if not flow.el("railbow_clear_window") then dev("click", P, "clear_filters_button") end
+    fn()
+  end)
+end
+local function clear_of() return flow.tool().presets[flow.tool().selected_preset].clear end
+
+local natural = {}
+step("clear on, the default filters (an empty blacklist): trees, rocks and cliffs marked", function(player)
+  player.cheat_mode = false
+  flow.set_preset(flow.sides("concrete", "stone-path"))
+  equal(clear_of(), nil, "a new preset: off")
+  in_window(function() dev("set_checked", P, "clear_on", true) end)
+  natural.tree = surface.create_entity { name = "tree-01", position = { 85.5, -30.5 } }
+  natural.rock = surface.create_entity { name = "big-rock", position = { 96.5, -30.5 } }
+  natural.cliff = surface.create_entity { name = "cliff", position = { 86, -22 }, cliff_orientation = "west-to-east" }
+  natural.away = surface.create_entity { name = "tree-01", position = { 75.5, -30.5 } }
+  for k, e in pairs(natural) do check(e, k .. " created") end
+  -- (the game only marks cliffs for a force with cliff explosives)
+  player.force.technologies["cliff-explosives"].researched = true
+  natural.rails = line(91, -40)
+  dev("select", P, natural.rails)
+end, "idle")
+
+step("  (marked, not the tree off the tiles)", function(player)
+  check(natural.tree.to_be_deconstructed(), "the tree")
+  check(natural.rock.to_be_deconstructed(), "the rock")
+  check(natural.cliff.to_be_deconstructed(), "the cliff")
+  check(not natural.away.to_be_deconstructed(), "the tree off the tiles")
+  local rails = natural.rails
+  natural.rails = nil
+  for _, e in pairs(natural) do e.destroy() end
+  -- a blacklisted tree, rocks not ticked
+  in_filters(function()
+    dev("set_checked", P, "clear_rocks", false)
+    check(not flow.el("clear_entity_big-rock").enabled, "rocks greyed out")
+    dev("click", P, "clear_entity_tree-02")
+    equal(flow.el("clear_entity_tree-02").toggled, true, "pressed")
+    dev("click", P, "clear_entity_tree-03")
+    dev("click", P, "clear_entity_tree-03")
+    equal(flow.el("clear_entity_tree-03").toggled, false, "and released")
+  end)
+  equal(table.concat(clear_of().entities, ","), "tree-02", "the pressed one listed")
+  natural = {
+    tree = surface.create_entity { name = "tree-01", position = { 85.5, -30.5 } },
+    spared = surface.create_entity { name = "tree-02", position = { 85.5, -25.5 } },
+    rock = surface.create_entity { name = "big-rock", position = { 96.5, -30.5 } },
+  }
+  dev("select", P, rails)
+end, "idle")
+
+step("  (the tree marked; the blacklisted one and the rock not)", function(player)
+  check(natural.tree.to_be_deconstructed(), "the tree")
+  check(not natural.spared.to_be_deconstructed(), "the blacklisted tree")
+  check(not natural.rock.to_be_deconstructed(), "the rock (rocks not ticked)")
+  for _, e in pairs(natural) do e.destroy() end
+  -- instant, a whitelist: only the listed ones
+  player.cheat_mode = true
+  in_filters(function()
+    dev("set_checked", P, "clear_rocks", true)
+    dev("select_item", P, "clear_list", 2)
+    dev("click", P, "clear_entity_tree-02")
+    dev("click", P, "clear_entity_huge-rock")
+  end)
+  equal(clear_of().list, "whitelist", "a whitelist")
+  natural = {
+    tree = surface.create_entity { name = "tree-01", position = { 115.5, -30.5 } },
+    rock = surface.create_entity { name = "big-rock", position = { 126.5, -30.5 } },
+    listed = surface.create_entity { name = "huge-rock", position = { 126.5, -25.5 } },
+  }
+  dev("select", P, line(121, -40))
+end, "idle")
+
+step("  (instant build, a whitelist: the listed rock gone, the others there)", function()
+  check(not natural.listed.valid, "the whitelisted rock removed")
+  check(natural.tree.valid, "the tree left")
+  check(natural.rock.valid, "the other rock left")
+  natural.tree.destroy()
+  natural.rock.destroy()
+  in_window(function() dev("set_checked", P, "clear_on", false) end)
+  equal(clear_of().on, false, "off again")
+end)
+
 step("the map editor builds instantly", function(player)
   player.cheat_mode = false
   flow.set_preset(flow.sides("concrete", "stone-path"))

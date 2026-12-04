@@ -45,6 +45,8 @@ Select your rails and RailBow lays tiles alongside them: rainbows, hazard stripe
 
     "Where sides meet" below the pickers decides what happens where one rail's left side meets another's right.
 
+    **Clear trees, rocks and cliffs** below it marks those on the preset's tiles for deconstruction. The tree button beside it opens its filters, every tree, rock and cliff in the game under its kind: tick the kinds, then press the ones to spare (blacklist; none pressed, it clears everything) or the only ones to clear (whitelist). Cliffs need cliff explosives.
+
 3. **Presets** are in the bar at the top: the drop-down switches between them, and the buttons add, rename, copy and delete. The list button opens the preset manager, to reorder them and to put them all in a blueprint book.
 
 4. **Get the selection tool** from the shortcut bar, or bind a key to "Get RailBow selection tool" in the controls settings.

@@ -9,8 +9,9 @@
 --- Element names: preset_dropdown (or preset_name while renaming), preset_new,
 --- preset_rename, preset_copy, preset_delete, preset_export, preset_import,
 --- preset_manager_button; tile_table with tile_selector_<offset> (-10..10, not 0)
---- and tile_arrow; preset_mode (where sides meet: pattern.MODES); status_label,
---- status_bar; railbow_window_close.
+--- and tile_arrow; preset_mode (where sides meet: pattern.MODES); in clear_box,
+--- clear_on and clear_filters_button; status_label, status_bar; settings_button,
+--- railbow_window_close.
 local common = require("scripts.gui.common")
 local pattern = require("scripts.pattern")
 local presets = require("scripts.presets")
@@ -135,6 +136,26 @@ local function show_mode(dropdown, player)
     end
 end
 
+--- Whether the selected preset clears trees, rocks and cliffs, and the button
+--- for its filters (scripts/gui/clear_window.lua).
+--- @param box LuaGuiElement
+--- @param player LuaPlayer
+local function fill_clear(box, player)
+    box.clear()
+    local preset = presets.selected(tool_of(player))
+    local clear = preset and preset.clear or presets.default_clear()
+    box.add {
+        type = "checkbox",
+        name = "clear_on",
+        caption = { "captions.railbow-clear" },
+        state = clear.on,
+        tooltip = { "tooltips.railbow-clear" },
+        tags = { group = "preset", action = "set_clear_on" },
+    }
+    common.tool_button(box, { name = "clear_filters_button", sprite = "entity/tree-01", tooltip = { "tooltips.railbow-clear-filters" },
+        auto_toggle = true, toggled = player.gui.screen[common.FILTERS] ~= nil, tags = { group = "preset", action = "toggle_clear_filters" } })
+end
+
 --- The preset bar, the tile pickers and the mode again (after the presets changed).
 --- @param player LuaPlayer
 function lib.refresh(player)
@@ -146,6 +167,8 @@ function lib.refresh(player)
     if grid then fill_tiles(grid, player) end
     local dropdown = common.find_in(frame, "preset_mode")
     if dropdown then show_mode(dropdown, player) end
+    local box = common.find_in(frame, "clear_box")
+    if box then fill_clear(box, player) end
 end
 
 --- Just the tile pickers again (also closes a picker's popup).
@@ -218,6 +241,10 @@ function lib.open(player, location)
         tags = { group = "preset", action = "set_mode" },
     }
     show_mode(dropdown, player)
+    local clear_box = content.add { type = "flow", name = "clear_box", direction = "horizontal" }
+    clear_box.style.vertical_align = "center"
+    clear_box.style.horizontal_spacing = 8
+    fill_clear(clear_box, player)
     status.add(content)
 
     fill_bar(bar, player, false)

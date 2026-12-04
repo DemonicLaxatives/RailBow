@@ -14,7 +14,6 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - GUI refinements
   - make it look just generally nicer
-- Tree, rock, and cliff clearing, with explicit user configurable deconstruction planner style fileters on prototypes, or just a blanketed toggle to clear all cliffs, rocks and/or trees.
 - update screenshots
 
 ## Later

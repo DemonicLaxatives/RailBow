@@ -56,6 +56,46 @@ do
     h.equal(nearest.mode, "nearest", "swap: nearest stays")
 end
 
+-- Clearing: on, the kinds ticked, then a blacklist (default) or a whitelist.
+do
+    local d = presets.default_clear()
+    h.equal(d.on, false, "clear: off by default")
+    h.equal(d.list, "blacklist", "clear: an empty blacklist by default")
+    h.equal(presets.clears(d, "tree-01", "trees"), false, "clear: the default clears nothing (off)")
+    d.on = true
+    h.equal(presets.clears(d, "tree-01", "trees") and presets.clears(d, "big-rock", "rocks") and presets.clears(d, "cliff", "cliffs"),
+        true, "clear: on, an empty blacklist clears everything")
+    h.equal(presets.clears(d, "wreck", nil), false, "clear: but nothing of no kind (a non-rock simple entity)")
+    local c = presets.valid_clear({ on = true, rocks = false, entities = { "tree-02", "tree-02", 5, "gone" } },
+        function(name) return name ~= "gone" end)
+    h.equal(table.concat(c.entities, ","), "tree-02", "clear: duplicates, non-names and unknown entities out")
+    h.equal(c.trees and c.cliffs and c.list == "blacklist", true, "clear: what's missing takes the default")
+    h.equal(presets.clears(c, "tree-01", "trees"), true, "clear: blacklist: an unlisted tree")
+    h.equal(presets.clears(c, "tree-02", "trees"), false, "clear: blacklist: a listed one spared")
+    h.equal(presets.clears(c, "big-rock", "rocks"), false, "clear: rocks not ticked")
+    c.list, c.entities = "whitelist", {}
+    h.equal(presets.clears(c, "tree-01", "trees"), false, "clear: an empty whitelist clears nothing")
+    c.entities = { "tree-02", "huge-rock" }
+    h.equal(presets.clears(c, "tree-02", "trees"), true, "clear: whitelist: a listed one")
+    h.equal(presets.clears(c, "tree-01", "trees"), false, "clear: whitelist: not an unlisted one")
+    h.equal(presets.clears(c, "huge-rock", "rocks"), false, "clear: whitelist: listed, but its kind not ticked")
+    c.on = false
+    h.equal(presets.clears(c, "tree-02", "trees"), false, "clear: off")
+    h.equal(presets.clears(nil, "tree-01", "trees"), false, "clear: none")
+    h.equal(presets.valid_clear({ on = false }), nil, "clear: the defaults are nil")
+    h.equal(presets.valid_clear("junk"), nil, "clear: junk is nil")
+    -- (copies and exchange strings carry it)
+    local tool = presets.new_tool()
+    tool.presets[1].clear = presets.valid_clear({ on = true, rocks = false, entities = { "tree-01" } })
+    local copy = tool.presets[presets.copy(tool, 1)]
+    h.equal(copy.clear.on and not copy.clear.rocks, true, "clear: copied")
+    copy.clear.entities[1] = "changed"
+    h.equal(tool.presets[1].clear.entities[1], "tree-01", "clear: the copy its own")
+    local back = presets.from_exchange(presets.to_exchange(tool.presets[1]), exists, function(name) return name == "tree-01" end)
+    h.equal(back.clear.on and back.clear.entities[1], "tree-01", "clear: through an exchange string")
+    h.equal(presets.from_exchange({ name = "old", tiles = {} }, exists).clear, nil, "clear: 1.2.5 strings have none")
+end
+
 -- Adding: at the end, "Preset <n>" unless named.
 do
     local tool = presets.new_tool()
