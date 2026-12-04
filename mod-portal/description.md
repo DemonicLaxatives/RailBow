@@ -26,7 +26,7 @@ Select your rails and RailBow lays tiles alongside them: rainbows, hazard stripe
 - **Sides of travel:** signals in your selection say which way trains go, so the left and right of travel get their own tiles. Track trains take both ways gets the right side's tiles on both sides.
 - **Where sides meet** (one-way tracks side by side, crossings): the nearest rail's side, or the left or the right side laid over the other for straight seams.
 - **Presets:** as many as you like, picked from a drop-down, managed in a list; new players start with a few (Rainbow, Port and starboard, Hazard edges, Stone path, and RailBow and rainbows of coloured concrete and stone path with [Color Coding](https://mods.factorio.com/mod/color-coding)); shared as exchange strings, or as blueprints (one preset, or all of them in a book).
-- **Ghosts or instant:** tile ghosts for your robots, or, in cheat mode, the map editor or god mode, tiles set at once (a per player setting). Ghosts only go where they're needed.
+- **Ghosts or instant:** tile ghosts for your robots, or, in cheat mode, the map editor or god mode, tiles set at once. Ghosts only go where they're needed.
 - **One undo step** per selection, however big.
 - **Smooth:** the work is spread over ticks within a budget ("Work per tick", a map setting), shared fairly between players; a small selection is done at once. The window shows how far yours has got.
 - **Every rail:** straight, curved, half-diagonal, elevated rails and ramps (with Elevated Rails), and other mods' rails, such as Naked Rails.
@@ -60,5 +60,6 @@ Select your rails and RailBow lays tiles alongside them: rainbows, hazard stripe
 ## Settings
 
 - **Work per tick** (map): how much RailBow does each tick. Higher is faster, but can cause lag.
-- **Cover tiles** (per player): which cover shift + drag lays, in order, as item names separated by commas (such as `landfill, foundation`). Left blank, each ground gets its own (landfill on water, ...).
-- **Instant build** (per player): set tiles at once instead of placing ghosts, when you're in cheat mode, the map editor or god mode.
+- **Cover tiles** (the settings window: the gear in the configuration window's title bar): which cover shift + drag lays, tried from left to right. Left empty, each ground gets its own (landfill on water, ...).
+
+In cheat mode, the map editor and god mode, tiles are set at once instead of placed as ghosts.

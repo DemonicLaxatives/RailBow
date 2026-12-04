@@ -176,6 +176,20 @@ function lib.open(player, location)
     local frame = player.gui.screen.add { type = "frame", name = lib.NAME, direction = "vertical" }
     frame.location = location or { 75, 75 }
     common.title_bar(frame, { "titles.railbow-gui-title" }, "railbow_window_close")
+    -- (the gear, before the close button; settings_window keeps it pressed while open)
+    frame.title_bar.add {
+        type = "sprite-button",
+        name = "settings_button",
+        index = #frame.title_bar.children,
+        style = "frame_action_button",
+        sprite = "railbow-settings-white",
+        hovered_sprite = "railbow-settings-black",
+        clicked_sprite = "railbow-settings-black",
+        tooltip = { "tooltips.railbow-settings" },
+        auto_toggle = true,
+        mouse_button_filter = { "left" },
+        tags = { group = "settings", action = "toggle" },
+    }
 
     local inside = frame.add { type = "frame", direction = "vertical", style = "inside_shallow_frame_with_padding" }
     local content = inside.add { type = "flow", name = "content", direction = "vertical" }

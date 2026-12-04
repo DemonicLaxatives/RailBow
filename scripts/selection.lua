@@ -3,6 +3,7 @@
 local drive_directions = require("scripts.direction")
 local pattern = require("scripts.pattern")
 local presets = require("scripts.presets")
+local settings_window = require("scripts.gui.settings_window")
 local status = require("scripts.gui.status")
 
 local signal_types = {
@@ -35,27 +36,16 @@ local function built_position(entity)
     return { x = p.x + 0.5, y = p.y + 0.5 }
 end
 
---- Instant build: the player's per player setting, and only where the game lets
---- them build for free (cheat mode, the map editor, god mode).
+--- Instant build: only where the game lets the player build for free (cheat
+--- mode, the map editor, god mode), and in a development checkout, if the
+--- settings window's Instant build is on.
 --- @param player LuaPlayer
-local function builds_instantly(player)
-    if not settings.get_player_settings(player)["railbow-instant-build"].value then return false end
+--- @param tool RailBowSelectionTool
+local function builds_instantly(player, tool)
+    if not settings_window.instant_build(tool) then return false end
     return player.cheat_mode
         or player.controller_type == defines.controllers.editor
         or player.controller_type == defines.controllers.god
-end
-
---- The player's "Cover tiles" setting: item names, in order (unknown ones and
---- those that place no tile left out).
---- @param player LuaPlayer
---- @return string[]
-local function cover_items(player)
-    local out = {}
-    for name in tostring(player.mod_settings["railbow-cover-tiles"].value):gmatch("[^,%s]+") do
-        local item = prototypes.item[name]
-        if item and item.place_as_tile_result then out[#out + 1] = name end
-    end
-    return out
 end
 
 --- @param player LuaPlayer
@@ -89,10 +79,10 @@ local function set_up_calculation(player, entities, force)
         player_index = player.index,
         surface_index = rails[1].surface.index,
         force_index = player.force.index --[[@as integer]],
-        instant_build = builds_instantly(player),
+        instant_build = builds_instantly(player, tool),
         tiles = tiles,
         mode = preset.mode,
-        cover = force and cover_items(player) or nil,
+        cover = force and settings_window.cover_items(tool) or nil,
         rails = rails,
         rail_cost = rail_cost,
         rail_cost_done = 0,

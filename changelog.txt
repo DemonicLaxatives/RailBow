@@ -2,6 +2,7 @@
 Version: 0.0.0
   Changes:
     - Updated for Factorio 2.1.
+    - Instant build is no longer a setting: in cheat mode, the map editor and god mode, tiles are always set at once.
     - An exchange string that can't be imported leaves the import window open, with the string.
     - Calculations still in progress are dropped when the mod is updated or other mods change.
     - New configuration window: a preset bar with a drop-down of the presets and buttons to add, rename, copy, delete, export and import them.
@@ -10,7 +11,7 @@ Version: 0.0.0
     - The delete button is greyed out for the last preset, instead of a chat message.
     - Import messages, and the names given to new and copied presets, can be translated. New presets are named "Preset 2", ... and a new player's first one "Default".
     - The tile pickers are labelled with their side of the rail and their distance from it.
-    - Shift + drag with the selection tool is a force selection: where the ground can't take a tile (water, lava, ...), cover (landfill, foundation, ...) is laid first. A "Cover tiles" per player setting picks which, in order.
+    - Shift + drag with the selection tool is a force selection: where the ground can't take a tile (water, lava, ...), cover (landfill, foundation, ...) is laid first. The settings window picks which, in order.
     - All the tiles (or ghosts) a selection lays are one undo item, however long they take and whatever you do meanwhile.
     - "Work per tick" replaces the rail and tile calculations per tick settings: one budget for each tick's work, shared equally between the players with selections being worked on, so one player's big selection no longer holds up everyone else's. A small selection is done in a tick.
     - Where two rails weigh the same on a tile, the nearer band, then the right side, gets it, instead of whichever rail was added first.
@@ -21,6 +22,7 @@ Version: 0.0.0
     - Presets as blueprints: "Export as blueprint" in the export window puts the selected preset in your cursor as a blueprint (a rail, a signal showing the direction of travel, and the preset's tiles around them), the preset manager's book button every preset as a blueprint book. Holding one, the import button adds its presets at once.
     - "Where sides meet" for each preset: where one rail's left side meets another's right (one-way tracks side by side, crossings, junctions), the nearest rail's side, or the left or the right side laid over the other.
     - The configuration window shows how far your selection has got, with a loading bar.
+    - Settings window (the gear in the configuration window's title bar): the cover tiles for shift + drag, in order.
     - Click the arrow between the tile pickers to swap the preset's sides.
     - Built-in presets: new players get Rainbow, Port and starboard, Hazard edges and Stone path after Default, and with the Color Coding mod, RailBow (a ten-tile rainbow across both sides) and rainbows of its coloured concrete and stone path.
   Bugfixes:

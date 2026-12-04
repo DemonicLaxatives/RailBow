@@ -3,7 +3,8 @@
 --- element and the event.
 ---
 --- Groups: window (open, close), preset (the preset bar, the preset manager and
---- the export / import window), tile (the tile pickers).
+--- the export / import window), tile (the tile pickers), settings (the settings
+--- window).
 local common = require("scripts.gui.common")
 local main_window = require("scripts.gui.main_window")
 local names = require("scripts.names")
@@ -12,6 +13,7 @@ local preset_blueprint = require("scripts.preset_blueprint")
 local preset_manager = require("scripts.gui.preset_manager")
 local presets = require("scripts.presets")
 local refresh = require("scripts.gui.refresh")
+local settings_window = require("scripts.gui.settings_window")
 local string_window = require("scripts.gui.string_window")
 
 local actions = {}
@@ -26,6 +28,7 @@ end
 local function close_all(player)
     preset_manager.close(player)
     string_window.close(player)
+    settings_window.close(player)
     local frame = main_window.get(player)
     if frame then frame.destroy() end
 end
@@ -57,6 +60,8 @@ function actions.window.close(player, element)
     elseif name == common.STRINGS then
         string_window.close(player)
         main_window.refresh(player)
+    elseif name == common.SETTINGS then
+        settings_window.close(player)
     end
 end
 
@@ -273,6 +278,25 @@ function actions.tile.click(player, element, event)
         preset.tiles[offset] = nil
         element.elem_value = nil
     end
+end
+
+-- Settings -----------------------------------------------------------------
+
+actions.settings = {}
+
+--- The gear in the configuration window's title bar: open or close the settings window.
+function actions.settings.toggle(player)
+    if settings_window.get(player) then settings_window.close(player) else settings_window.open(player) end
+end
+
+--- A cover slot changed: the cover items, in the slots' order.
+function actions.settings.set_cover(player)
+    tool_of(player).cover_tiles = settings_window.read_cover(player)
+end
+
+--- The Instant build checkbox (development checkouts only).
+function actions.settings.set_instant_build(player, element)
+    tool_of(player).instant_build = element.state
 end
 
 return actions

@@ -4,12 +4,14 @@
 
 ```
 info.json, changelog.txt, thumbnail.png, LICENSE   what the game and the portal read
-settings.lua            mod settings: work per tick (map), cover tiles,
-                        instant build (per player)
+settings.lua            mod settings: work per tick (map)
 data.lua                loads prototypes/
 prototypes/             the selection tool (item.lua: selects rails and signals by
                         type), its shortcut and its custom input; the null tile
-                        (null-tile.lua)
+                        (null-tile.lua); the settings gear's sprite
+scripts/debug.lua       only in the repository (.gitattributes keeps it out of
+                        releases): development-only options, such as the
+                        settings window's Instant build
 control.lua             storage, player setup, the mod-gui button, updates
                         (on_configuration_changed), event wiring
 scripts/selection.lua   a selection becomes a calculation in the queue
@@ -65,7 +67,7 @@ tile ghosts.
 **Force selection** (shift + drag, the tool's alt_select). The same, but where
 the ground can't take a tile (concrete on water), cover goes first
 (`scripts/cover.lua`, from Bézierio, all from the prototypes): the player's
-"Cover tiles" setting (item names, in order), then the ground's
+cover tiles (the settings window's slots, in order), then the ground's
 `default_cover_tile`, then any tile item by order; only foundations under a
 floor, at most two layers. Cover is laid as ghosts with the tile's ghost on it,
 or set first with instant build; a tile nothing covers is left out. A normal

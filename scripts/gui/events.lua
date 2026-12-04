@@ -13,6 +13,7 @@ local routed = {
     [defines.events.on_gui_elem_changed] = { ["choose-elem-button"] = "action" },
     [defines.events.on_gui_confirmed] = { ["textfield"] = "action" },
     [defines.events.on_gui_selection_state_changed] = { ["drop-down"] = "action" },
+    [defines.events.on_gui_checked_state_changed] = { ["checkbox"] = "action" },
 }
 
 --- @param e {name: defines.events, element: LuaGuiElement?, player_index: integer, button: defines.mouse_button_type?}
@@ -53,6 +54,7 @@ events.events = {
     [defines.events.on_gui_elem_changed] = handle,
     [defines.events.on_gui_confirmed] = handle,
     [defines.events.on_gui_selection_state_changed] = handle,
+    [defines.events.on_gui_checked_state_changed] = handle,
     [defines.events.on_gui_closed] = on_gui_closed,
 }
 

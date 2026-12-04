@@ -13,3 +13,4 @@ README.md export-ignore
 pyproject.toml export-ignore
 uv.lock export-ignore
 .python-version export-ignore
+scripts/debug.lua export-ignore

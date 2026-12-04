@@ -15,6 +15,13 @@ local function east(x, y0) y0 = y0 or 0 return { { x, y0 }, { x + 10, y0 + ROWS 
 local function line(x, y0) y0 = y0 or 0 return flow.straight_line(surface, x, y0 + 1, y0 + 21) end
 local function with(list, ...) local out = { table.unpack(list) } for _, e in ipairs({ ... }) do out[#out + 1] = e end return out end
 local function set_global(name, value) dev("set_setting", name, value) end
+-- The settings window (opened with the gear, and closed with the configuration window).
+local function in_settings(fn)
+  if not flow.el("railbow_window") then dev("click", P, "railbow_button") end
+  if not flow.el("railbow_settings_window") then dev("click", P, "settings_button") end
+  fn()
+  dev("click", P, "railbow_window_close")
+end
 
 step("setup: open ground, cheat mode, a preset with a tile for each side", function(player)
   surface = player.surface
@@ -110,16 +117,16 @@ step("  (ghosts where the tiles would go)", function(player)
   equal(ghost.force.name, player.force.name, "the player's force")
 end)
 
-step("the instant build setting off: ghosts even in cheat mode", function(player)
+step("instant build off (settings window): ghosts even in cheat mode", function(player)
   player.cheat_mode = true
-  dev("set_setting", "railbow-instant-build", false, P)
+  in_settings(function() dev("set_checked", P, "settings_instant_build", false) end)
   dev("select", P, line(31, -100))
 end, "idle")
 
 step("  (ghosts)", function(player)
   equal(flow.ghost_counts(surface, west(31, -100))["stone-path"], 220, "ghosts")
   equal(flow.tile_counts(surface, west(31, -100))["stone-path"], nil, "no tiles")
-  dev("set_setting", "railbow-instant-build", true, P)
+  in_settings(function() dev("set_checked", P, "settings_instant_build", true) end)
 end)
 
 step("an empty preset queues nothing", function()
@@ -348,9 +355,10 @@ step("  (stone path, landfill under it)", function()
   equal(surface.get_tile(-20, -30).hidden_tile, "landfill", "on landfill")
 end)
 
-step("cover: the Cover tiles setting comes first (foundation, with Space Age)", function()
+step("cover: the settings window's cover tiles come first (foundation, with Space Age)", function()
   if not prototypes.item["foundation"] then return end
-  dev("set_setting", "railbow-cover-tiles", "no-such-item, foundation", P)
+  in_settings(function() dev("set_elem", P, "settings_cover_2", "foundation") end)
+  equal(table.concat(flow.tool().cover_tiles, ","), "foundation", "empty slots close up")
   water_beside(-10)
   dev("select", P, line(-25, -10), nil, true)
 end, "idle")
@@ -359,7 +367,8 @@ step("  (on foundation)", function()
   if not prototypes.item["foundation"] then return end
   equal(surface.get_tile(-20, 0).name, "stone-path", "stone path")
   equal(surface.get_tile(-20, 0).hidden_tile, "foundation", "on foundation")
-  dev("set_setting", "railbow-cover-tiles", "", P)
+  in_settings(function() dev("set_elem", P, "settings_cover_1", nil) end)  -- (reopened: closed up to the first)
+  equal(#flow.tool().cover_tiles, 0, "none")
 end)
 
 step("a removed player's calculations go with them", function()

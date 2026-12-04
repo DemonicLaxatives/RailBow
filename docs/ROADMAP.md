@@ -14,10 +14,6 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - GUI refinements
   - make it look just generally nicer
-- make user settings window
-  - move the cover tiles priority list to it
-  - move the instant build toggle to it, and make it a debug only option, not in the final release
-- move the cover priority list to settings open
 - Tree, rock, and cliff clearing, with explicit user configurable deconstruction planner style fileters on prototypes, or just a blanketed toggle to clear all cliffs, rocks and/or trees.
 - update screenshots
 
@@ -29,5 +25,7 @@ What's left to do. Done work isn't listed: the git history has it.
   - Since the work budget: the old per tick settings' names and descriptions
     (`railbow-rail-calculations-per-tick`, `railbow-tile-calculations-per-tick`)
     and `railbow-status.waiting` aren't used.
+  - Since the settings window: the old "Cover tiles" setting's description
+    (`settings-description.railbow-cover-tiles`) isn't used.
 - The portal page: screenshots of the current GUI (the configuration window,
   the preset manager), for the guide in `mod-portal/description.md`.

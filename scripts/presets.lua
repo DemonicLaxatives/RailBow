@@ -15,6 +15,8 @@
 --- @field selected_preset integer       # the one the selection tool lays (and the window shows)
 --- @field copied_tile string|nil        # shift + right click on a tile picker copies it
 --- @field opened_preset nil             # up to 1.2.x: the preset open in the window; repair drops it
+--- @field cover_tiles string[]|nil      # the settings window's cover items, in order (nil: none)
+--- @field instant_build boolean|nil     # the settings window's Instant build (development only; nil: on)
 
 local builtin = require("scripts.builtin_presets")
 local pattern = require("scripts.pattern")
