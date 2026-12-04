@@ -19,6 +19,7 @@ scripts/presets.lua     presets: add, copy, delete, select, move, rename, repair
 scripts/progress.lua    the work: costs, sharing a tick's budget, how far a
                         calculation has got (no game access: unit tested)
 scripts/names.lua       the names RailBow gives presets, from the locale
+scripts/undo.lua        keeps a calculation's tiles in one undo item (from Bézierio)
 scripts/preset_blueprint.lua  presets as blueprints and a book, and back (see The windows)
 scripts/direction.lua   which way trains go over each rail, from the signals
                         (adapted from Train Signal Visualizer, MIT)
@@ -109,8 +110,12 @@ tick, did. The budget is shared equally between the players with calculations
 queued, in the order of their first one; what one doesn't need goes to those
 after (`progress.share`). A player's calculations are worked on in order, each
 until its share is spent: its rails' votes, then on in the same tick to its
-tiles, a batch set at once (`set_tiles`) or built as ghosts (a blueprint of them,
-built in forced mode, by the player), then on to their next calculation. A rail
+tiles, a batch set at once (`set_tiles`) or built as tile ghosts (where the tile
+isn't that already and a ghost can go), by the player, then on to their next
+calculation. All of a calculation's tiles or ghosts go in one undo item of the
+player's, however many ticks it takes and whatever they do meanwhile
+(`scripts/undo.lua`, from Bézierio: the item is found by a tag on its first
+action). A rail
 is never split, so a share may be overspent by one rail, and the players after
 get less. Rails removed meanwhile are skipped. A removed player's calculations
 go with them. After an update, calculations still queued are dropped (they're in
@@ -234,7 +239,8 @@ offers hooks that do what the engine does and raise the mod's real handlers:
 - `build`: the sides by signal direction (chain signals too), gaps, ghosts or
   instant (cheat mode, the setting, the editor), empty presets, removed tiles,
   signals alone, the queue, work per tick (a small selection in one tick, rails
-  and tiles paced), rails removed meanwhile, a
+  and tiles paced), one undo item per calculation (instant and ghosts, with
+  another action in between), rails removed meanwhile, a
   removed player. Run with and without the DLC mods.
 - `tracks` (needs elevated-rails): connected track through every rail type, one
   way: the sides never swap; both ways: positive offsets only.

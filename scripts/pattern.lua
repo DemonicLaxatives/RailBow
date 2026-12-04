@@ -73,7 +73,7 @@ end
 --- @param acc PatternAccumulator
 --- @param rail_type string
 --- @param direction defines.direction|integer  # the rail's direction
---- @param x number                 # its built position (position + 0.5), or that less an origin
+--- @param x number                 # its built position (position + 0.5)
 --- @param y number
 --- @param drive DriveDirection
 --- @return boolean                 # false: no mask for this rail type and direction

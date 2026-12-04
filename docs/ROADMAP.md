@@ -14,7 +14,6 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - GUI refinements
   - make it look just generally nicer
-- tile builds go into the undo/redo bucket as a single item per job
 - improve the mod description
 - null-tile prototype, our own tile handled differently, used to mark existing tiles for deconstruction if it's chosen.
 - automatic cover selection (landfill/foundation/ice) see bezerio for how to determine it, add player settings for player set cover prefrence order

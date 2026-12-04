@@ -21,7 +21,7 @@ local signal_types = {
 --- @field rail_cost number               # their work (pattern.rail_cost), for the loading bar
 --- @field rail_cost_done number          # so far
 --- @field drive DriveDirection[]         # per rail
---- @field origin {x: number, y: number}  # the first rail's built position: ghosts are built around it
+--- @field undo UndoTracking             # its undo item (scripts/undo.lua)
 --- @field acc PatternAccumulator
 --- @field next_rail integer              # the next rail to add to acc
 --- @field next_cell integer              # the next tile of acc to build
@@ -81,7 +81,7 @@ local function set_up_calculation(player, entities)
         rail_cost = rail_cost,
         rail_cost_done = 0,
         drive = drive_directions.get_all(signals, rails),
-        origin = built_position(rails[1]),
+        undo = {},
         acc = pattern.new(),
         next_rail = 1,
         next_cell = 1,

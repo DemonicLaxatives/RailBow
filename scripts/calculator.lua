@@ -1,36 +1,43 @@
 --- Works through the calculation queue (scripts/selection.lua) a little each
 --- tick, within a work budget ("Work per tick") shared between the players with
 --- calculations queued: each calculation's rails' votes, then its tiles, which
---- it sets (instant build) or builds as ghosts as it goes.
+--- it sets (instant build) or builds as ghosts as it goes, all in one undo item
+--- of the player's (scripts/undo.lua).
 local pattern = require("scripts.pattern")
 local progress = require("scripts.progress")
 local selection = require("scripts.selection")
 local status = require("scripts.gui.status")
+local undo = require("scripts.undo")
 
 local calculator = {}
 
---- Tile ghosts for some tiles, by building a blueprint of them around `origin`
---- (positions relative to it), as the player would.
+--- Sets some tiles (instant build) or builds tile ghosts for them, by the player,
+--- in the calculation's undo item. Ghosts skip tiles that are that already, and
+--- places a ghost can't go (water, for most tiles).
 --- @param calculation RailBowCalculation
 --- @param surface LuaSurface
---- @param tiles {name: string, position: {x: number, y: number}}[]
-local function build_ghosts(calculation, surface, tiles)
-    local inventory = game.create_inventory(1)
-    inventory.insert({ name = "blueprint", count = 1 })
-    local blueprint = inventory[1]
-    blueprint.blueprint_absolute_snapping = true
-    blueprint.blueprint_snap_to_grid = { x = 1, y = 1 }
-    blueprint.blueprint_position_relative_to_grid = { x = 0, y = 0 }
-    blueprint.set_blueprint_tiles(tiles)
+--- @param tiles {name: string, position: {x: number, y: number}}[]  # positions: tile centres
+local function lay(calculation, surface, tiles)
     local player = game.get_player(calculation.player_index)
-    blueprint.build_blueprint {
-        surface = surface,
-        force = calculation.force_index,
-        position = calculation.origin,
-        build_mode = defines.build_mode.forced,
-        by_player = player and player.valid and player or nil,
-    }
-    inventory.destroy()
+    if not (player and player.valid) then player = nil end
+    if calculation.instant_build then
+        local index = player and undo.index(calculation.undo, player)
+        surface.set_tiles(tiles, true, true, true, false, player, index)
+        if player then undo.after(calculation.undo, player) end
+        return
+    end
+    local force = calculation.force_index
+    for _, t in ipairs(tiles) do
+        if surface.get_tile(t.position.x, t.position.y).name ~= t.name and surface.can_place_entity {
+                name = "tile-ghost", inner_name = t.name, position = t.position, force = force,
+                build_check_type = defines.build_check_type.blueprint_ghost, forced = true } then
+            surface.create_entity {
+                name = "tile-ghost", inner_name = t.name, position = t.position, force = force,
+                player = player, undo_index = player and undo.index(calculation.undo, player),
+            }
+            if player then undo.after(calculation.undo, player) end
+        end
+    end
 end
 
 --- Works on a calculation until `budget` is spent (the last rail may overshoot
@@ -43,16 +50,13 @@ local function step(calculation, budget)
     local surface = game.get_surface(calculation.surface_index)
     if not surface then return budget, true end
 
-    local rails, origin = calculation.rails, calculation.origin
+    local rails = calculation.rails
     while budget > 0 and calculation.next_rail <= #rails do
         local i = calculation.next_rail
         local rail = rails[i]
         -- (a rail removed since the selection is skipped)
         if rail.valid then
             local p = selection.built_position(rail)
-            if not calculation.instant_build then
-                p.x, p.y = p.x - origin.x, p.y - origin.y
-            end
             pattern.add_rail(calculation.acc, rail.type, rail.direction, p.x, p.y, calculation.drive[i])
             local cost = pattern.rail_cost(rail.type, rail.direction)
             budget = budget - cost
@@ -68,13 +72,7 @@ local function step(calculation, budget)
         local tiles = pattern.pick(calculation.acc, calculation.tiles, first, last, calculation.mode)
         calculation.next_cell = last + 1
         budget = budget - (last - first + 1) * progress.CELL_COST
-        if #tiles > 0 then
-            if calculation.instant_build then
-                surface.set_tiles(tiles)
-            else
-                build_ghosts(calculation, surface, tiles)
-            end
-        end
+        if #tiles > 0 then lay(calculation, surface, tiles) end
     end
     return budget, calculation.next_rail > #rails and calculation.next_cell > #cells
 end

@@ -223,6 +223,46 @@ step("  (all 440 in the end)", function()
   equal(counts[8], 440, "all tiles")
 end)
 
+-- Undo: a calculation spread over ticks is one undo item, even with another of
+-- the player's actions landing in between. (At x = 185: no other step lays tiles there.)
+local undo_before
+local function our_item(player)
+  local stack = player.undo_redo_stack
+  for i = 1, stack.get_undo_item_count() do
+    if stack.get_undo_tag(i, 1, "railbow_build") then return i end
+  end
+end
+for k, mode in ipairs({ "instant", "ghosts" }) do
+  local y0 = k == 1 and -100 or -60
+  step("undo: one item for a calculation over many ticks (" .. mode .. ")", function(player)
+    set_global("railbow-work-per-tick", 400)
+    player.cheat_mode = mode == "instant"
+    undo_before = player.undo_redo_stack.get_undo_item_count()
+    dev("select", P, line(185, y0))
+  end, 3)
+  step("  (another action of the player's meanwhile)", function(player)
+    equal(dev("queue_length"), 1, "still working")
+    player.surface.create_entity { name = "wooden-chest", position = { 172.5, y0 + 0.5 }, force = "player", player = player, undo_index = 0 }
+  end, "idle")
+  step("  (two items: the calculation's, the chest's)", function(player)
+    local stack = player.undo_redo_stack
+    equal(stack.get_undo_item_count(), undo_before + 2, "two new items")
+    local i = our_item(player)
+    equal(i, 2, "the calculation's under the chest's")
+    local laid = mode == "instant" and flow.tile_counts(surface, east(185, y0))["stone-path"]
+      or flow.ghost_counts(surface, east(185, y0))["stone-path"]
+    equal(laid, 220, "all laid")
+    check(i and #stack.get_undo_item(i) >= 220, "the calculation's item holds them: " .. (i and #stack.get_undo_item(i) or 0))
+    for j = 1, stack.get_undo_item_count() do
+      if stack.get_undo_tag(j, 1, "railbow_build") then stack.remove_undo_item(j) break end
+    end
+  end)
+end
+step("  (back to normal)", function(player)
+  player.cheat_mode = true
+  set_global("railbow-work-per-tick", 4000)
+end)
+
 step("a removed player's calculations go with them", function()
   set_global("railbow-work-per-tick", 100)
   dev("select", P, line(121, -70))
