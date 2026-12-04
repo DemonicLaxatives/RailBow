@@ -1,5 +1,5 @@
 -- Selections and what gets built: which side gets which tiles (from the signals),
--- instant build or tile ghosts, the queue, the per tick settings, and the cases
+-- instant build or tile ghosts, the queue, the work per tick, and the cases
 -- that went wrong before (signals alone, rails removed meanwhile, a removed player).
 --
 -- Lines of straight rail, north-south, at x = X (rails at y = 1, 3, ..., 21): the
@@ -171,15 +171,27 @@ step("  (both built)", function()
   equal(flow.tile_counts(surface, east(31, -70))["stone-path"], 220, "second")
 end)
 
--- Rail calculations per tick: 1, so 11 rails take 11 ticks before any tile.
+-- Work per tick: rails and tiles in the same tick, while there's budget. The
+-- default (4000) does a line of 11 rails (40 each) and its 440 tiles (4 each)
+-- in one tick.
+step("work per tick: a small selection done in one tick, rails and tiles", function()
+  dev("select", P, line(31, -40))
+end, 1)
+
+step("  (done)", function()
+  equal(dev("queue_length"), 0, "done")
+  equal(flow.tile_counts(surface, east(31, -40))["stone-path"], 220, "tiles")
+end)
+
+-- Work per tick 100: about 3 rails a tick, so 11 rails take 4 ticks before any tile.
 local paced
-step("Rail calculations per tick paces the rails", function()
-  set_global("railbow-rail-calculations-per-tick", 1)
+step("work per tick paces the rails", function()
+  set_global("railbow-work-per-tick", 100)
   paced = line(61, -70)
   dev("select", P, paced)
-end, 6)
+end, 2)
 
-step("  (no tiles yet after 6 ticks)", function()
+step("  (no tiles yet after 2 ticks)", function()
   equal(dev("queue_length"), 1, "still working")
   equal(flow.tile_counts(surface, east(61, -70))["stone-path"], nil, "no tiles yet")
 end)
@@ -191,13 +203,12 @@ end, "idle")
 step("  (tiles around the rails left)", function()
   local n = flow.tile_counts(surface, east(61, -70))["stone-path"] or 0
   check(n > 0 and n < 220, "some tiles, not all: " .. n)
-  set_global("railbow-rail-calculations-per-tick", 50)
 end)
 
--- Tile calculations per tick: 100, so 440 tiles take 5 ticks, at most 100 a tick.
+-- Work per tick 400: at most 100 tiles a tick, so 440 take 5 ticks (after the rails).
 local counts = {}
-step("Tile calculations per tick paces the tiles", function()
-  set_global("railbow-tile-calculations-per-tick", 100)
+step("work per tick paces the tiles", function()
+  set_global("railbow-work-per-tick", 400)
   dev("select", P, line(91, -70))
 end)
 for k = 1, 8 do
@@ -210,11 +221,10 @@ for k = 1, 8 do
 end
 step("  (all 440 in the end)", function()
   equal(counts[8], 440, "all tiles")
-  set_global("railbow-tile-calculations-per-tick", 1000)
 end)
 
 step("a removed player's calculations go with them", function()
-  set_global("railbow-rail-calculations-per-tick", 1)
+  set_global("railbow-work-per-tick", 100)
   dev("select", P, line(121, -70))
   dev("select", P, line(151, -70))
   equal(dev("queue_length"), 2, "two queued")
@@ -224,7 +234,7 @@ step("a removed player's calculations go with them", function()
   equal(dev("tool", P), nil, "their presets gone")
   dev("player_created", P)
   check(dev("tool", P), "a new player's presets again")
-  set_global("railbow-rail-calculations-per-tick", 50)
+  set_global("railbow-work-per-tick", 4000)
 end)
 
 step("the map editor builds instantly", function(player)

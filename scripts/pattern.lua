@@ -42,6 +42,19 @@ function pattern.has_mask(rail_type)
     return masks[rail_type] ~= nil
 end
 
+--- What adding a rail costs, in scripts/calculator.lua's work budget: the tiles
+--- its mask covers (1 without a mask).
+--- @param rail_type string
+--- @param direction defines.direction|integer
+--- @return integer
+function pattern.rail_cost(rail_type, direction)
+    local mask = masks[rail_type] and masks[rail_type][direction]
+    if not mask then return 1 end
+    local n = 0
+    for _, tiles in pairs(mask) do n = n + #tiles end
+    return n
+end
+
 --- Nearer offsets weigh (much) more.
 local function weight(d)
     return 1 / (math.abs(d) ^ 6)

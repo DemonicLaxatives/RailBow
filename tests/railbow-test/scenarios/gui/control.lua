@@ -344,13 +344,13 @@ step("a tile from a removed mod shows as empty, and stays in the preset", functi
   equal(tiles(1)[2], "no-such-tile", "kept (the mod may come back)")
 end)
 
--- The status line: a selection worked on slowly (one rail a tick).
+-- The status line: a selection worked on slowly (work per tick 100: some 3 rails a tick).
 local surface
 step("while a selection is worked on: the loading bar", function(player)
   surface = player.surface
   flow.prepare_ground(surface, 20, 0, 40, 60)
   flow.set_preset(flow.sides("concrete", "stone-path"))
-  dev("set_setting", "railbow-rail-calculations-per-tick", 1)
+  dev("set_setting", "railbow-work-per-tick", 100)
   local rails = flow.straight_line(surface, 30, 2, 56)
   dev("select", P, rails)
   equal(el("status_label").caption[1], "railbow-status.working", "working")
@@ -367,7 +367,7 @@ end, "idle")
 step("done: ready again", function()
   equal(el("status_label").caption[1], "railbow-status.ready", "ready")
   equal(el("status_bar").visible, false, "no bar")
-  dev("set_setting", "railbow-rail-calculations-per-tick", 50)
+  dev("set_setting", "railbow-work-per-tick", 4000)
 end)
 
 step("E closes the window, and the manager and export windows with it", function(player)

@@ -1,25 +1,15 @@
 data:extend({
     {
     type = "int-setting",
-    name = "railbow-rail-calculations-per-tick",
+    name = "railbow-work-per-tick",
     setting_type = "runtime-global",
-    default_value = 50,
-    minimum_value = 1,
-    maximum_value = 1000,
-    order = "a",
-    localised_name = {"settings-name.railbow-rail-calculations-per-tick"},
-    localised_description = {"settings-description.railbow-rail-calculations-per-tick"}
-    },
-    {
-    type = "int-setting",
-    name = "railbow-tile-calculations-per-tick",
-    setting_type = "runtime-global",
-    default_value = 1000,
+    -- (scripts/calculator.lua: a rail costs its mask's tiles, a tile 4)
+    default_value = 4000,
     minimum_value = 100,
-    maximum_value = 100000,
-    order = "b",
-    localised_name = {"settings-name.railbow-tile-calculations-per-tick"},
-    localised_description = {"settings-description.railbow-tile-calculations-per-tick"}
+    maximum_value = 400000,
+    order = "a",
+    localised_name = {"settings-name.railbow-work-per-tick"},
+    localised_description = {"settings-description.railbow-work-per-tick"}
     },
     {
         type = "bool-setting",

@@ -14,7 +14,6 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - GUI refinements
   - make it look just generally nicer
-- cost based jobs
 - bezerio style preset import/export workflow
 - tile builds go into the undo/redo bucket as a single item per job
 - improve the mod description
@@ -32,5 +31,8 @@ What's left to do. Done work isn't listed: the git history has it.
 - The mod itself: whatever comes out of the work on it. Seen while adding the
   tests, left as they were:
   - `tooltips.railbow-switch` and `captions.railbow-switch` aren't used.
+  - Since the work budget: the old per tick settings' names and descriptions
+    (`railbow-rail-calculations-per-tick`, `railbow-tile-calculations-per-tick`)
+    and `railbow-status.waiting` aren't used.
 - The portal page: a player's guide in `mod-portal/description.md` (it's the
   short text from before for now), screenshots of the current GUI.

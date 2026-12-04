@@ -168,6 +168,11 @@ do
     h.equal(#pattern.pick(acc, FULL, 41, 50), 0, "past the end: none")
 end
 
+-- What a rail costs in the work budget: its mask's tiles; 1 without one.
+h.equal(pattern.rail_cost("straight-rail", NORTH), 40, "a straight rail, north: 40")
+h.equal(pattern.rail_cost("straight-rail", 2), 72, "a diagonal: 72")
+h.equal(pattern.rail_cost("rail-signal", NORTH), 1, "no mask: 1")
+
 -- Rail types or directions without a mask add nothing.
 do
     local acc = pattern.new()

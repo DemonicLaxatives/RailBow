@@ -18,6 +18,8 @@ local signal_types = {
 --- @field tiles table<integer, string>   # the selected preset's (usable) tiles, as they were
 --- @field mode string                    # and its mode (pattern.MODES)
 --- @field rails LuaEntity[]
+--- @field rail_cost number               # their work (pattern.rail_cost), for the loading bar
+--- @field rail_cost_done number          # so far
 --- @field drive DriveDirection[]         # per rail
 --- @field origin {x: number, y: number}  # the first rail's built position: ghosts are built around it
 --- @field acc PatternAccumulator
@@ -64,6 +66,8 @@ local function set_up_calculation(player, entities)
     end
     -- (signals alone: nothing to lay tiles around)
     if #rails == 0 then return end
+    local rail_cost = 0
+    for _, rail in ipairs(rails) do rail_cost = rail_cost + pattern.rail_cost(rail.type, rail.direction) end
 
     --- @type RailBowCalculation
     local calculation = {
@@ -74,6 +78,8 @@ local function set_up_calculation(player, entities)
         tiles = tiles,
         mode = preset.mode,
         rails = rails,
+        rail_cost = rail_cost,
+        rail_cost_done = 0,
         drive = drive_directions.get_all(signals, rails),
         origin = built_position(rails[1]),
         acc = pattern.new(),

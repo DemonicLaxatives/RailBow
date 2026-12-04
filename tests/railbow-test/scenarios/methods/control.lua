@@ -159,8 +159,7 @@ local function tick(e)
     surface.force_generate_chunk_requests()
     flow.prepare_ground(surface, -CELL / 2, -CELL / 2, w, h)
     player.cheat_mode = true
-    dev("set_setting", "railbow-tile-calculations-per-tick", 100000)
-    dev("set_setting", "railbow-rail-calculations-per-tick", 1000)
+    dev("set_setting", "railbow-work-per-tick", 400000)
     for i, method in ipairs(METHODS) do lay(method, i - 1) end
   elseif e.tick > 30 and not done_tick and dev("queue_length") == 0 then
     for _, map in ipairs(maps) do helpers.write_file(map.path, text_map(map.area)) end

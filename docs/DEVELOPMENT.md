@@ -4,7 +4,7 @@
 
 ```
 info.json, changelog.txt, thumbnail.png, LICENSE   what the game and the portal read
-settings.lua            mod settings: rail and tile calculations per tick (map),
+settings.lua            mod settings: work per tick (map),
                         instant build (per player)
 data.lua                loads prototypes/
 prototypes/             the selection tool (item.lua: selects rails and signals by
@@ -16,7 +16,8 @@ scripts/calculator.lua  works through the queue, a little each tick
 scripts/pattern.lua     which tile goes where (no game access: unit tested)
 scripts/presets.lua     presets: add, copy, delete, select, move, rename, repair,
                         exchange strings' contents (no game access: unit tested)
-scripts/progress.lua    how far a calculation has got (no game access: unit tested)
+scripts/progress.lua    the work: costs, sharing a tick's budget, how far a
+                        calculation has got (no game access: unit tested)
 scripts/names.lua       the names RailBow gives presets, from the locale
 scripts/direction.lua   which way trains go over each rail, from the signals
                         (adapted from Train Signal Visualizer, MIT)
@@ -99,17 +100,24 @@ crossing, a diagonal crossing and a junction, each both ways and one way, with
 each mode, headless (the `methods` scenario), writes each as a text map and draws
 them side by side (`tests/draw_maps.py`) in `tests/look-output/methods.png`.
 
-**The queue** (`calculator.lua`). Only the first calculation is worked on, one
-step a tick: first its rails' votes, "Rail calculations per tick" at a time, then
-its tiles, "Tile calculations per tick" at a time, each batch set at once
-(`set_tiles`) or built as ghosts (a blueprint of them, built in forced mode, by
-the player). Rails removed meanwhile are skipped. A removed player's calculations
+**The queue** (`calculator.lua`). Each tick has a work budget, "Work per tick"
+(map setting, default 4000). A rail costs its mask's tiles (`pattern.rail_cost`:
+40 for a straight, up to 320 for a ramp), a tile decided and laid 4
+(`progress.CELL_COST`): about what the old defaults, 50 rails or 1000 tiles a
+tick, did. The budget is shared equally between the players with calculations
+queued, in the order of their first one; what one doesn't need goes to those
+after (`progress.share`). A player's calculations are worked on in order, each
+until its share is spent: its rails' votes, then on in the same tick to its
+tiles, a batch set at once (`set_tiles`) or built as ghosts (a blueprint of them,
+built in forced mode, by the player), then on to their next calculation. A rail
+is never split, so a share may be overspent by one rail, and the players after
+get less. Rails removed meanwhile are skipped. A removed player's calculations
 go with them. After an update, calculations still queued are dropped (they're in
 another format), every tool is repaired (`presets.repair`), and RailBow's
 windows are closed. The window's status line (`scripts/gui/status.lua`) shows
-the player's first calculation: how many are ahead of it, or how far it's got
-(`progress.lua`: the share of its ticks done, the cells to come estimated from
-the rails so far); the calculator updates it each tick there's work.
+how far the player's first calculation has got (`progress.fraction`: the share of
+its work done, the cells to come estimated from the rails so far); the
+calculator updates it each tick there's work.
 
 ## The windows
 
@@ -194,7 +202,9 @@ The VS Code tasks (Terminal > Run Task, or the status bar) run each of these.
 - `presets`: a new player's tool, add, copy, delete, select, move (and what
   stays selected), rename, repair, usable tiles, exchange string contents
   (1.2.5's included), the mode kept through all of these.
-- `progress`: the loading bar's share, the cells estimated mid-way.
+- `progress`: the loading bar's share, the cells estimated mid-way; sharing a
+  tick's budget (equal shares, a player's calculations in order, leftovers
+  passed on, overspending).
 
 **Game scenarios** (`tests/railbow-test/scenarios/`) run in a throwaway config
 and mod folder (your game isn't touched). Scripts can't click or drag a selection,
@@ -210,7 +220,8 @@ offers hooks that do what the engine does and raise the mod's real handlers:
   bar, closing.
 - `build`: the sides by signal direction (chain signals too), gaps, ghosts or
   instant (cheat mode, the setting, the editor), empty presets, removed tiles,
-  signals alone, the queue, both per tick settings, rails removed meanwhile, a
+  signals alone, the queue, work per tick (a small selection in one tick, rails
+  and tiles paced), rails removed meanwhile, a
   removed player. Run with and without the DLC mods.
 - `tracks` (needs elevated-rails): connected track through every rail type, one
   way: the sides never swap; both ways: positive offsets only.

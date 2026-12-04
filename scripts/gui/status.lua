@@ -6,20 +6,17 @@ local progress = require("scripts.progress")
 
 local status = {}
 
---- What the player's first calculation in the queue is doing.
+--- What the player's first calculation in the queue is doing. (It's always being
+--- worked on: every player with calculations gets a share of each tick.)
 --- @param player_index integer
 --- @return LocalisedString caption
 --- @return number|nil value  # the loading bar's (nil: no bar)
 function status.of(player_index)
     local queue = storage.railbow_calculation_queue or {}
-    for i, calculation in ipairs(queue) do
+    for _, calculation in ipairs(queue) do
         if calculation.player_index == player_index then
-            if i > 1 then return { "railbow-status.waiting", i - 1 }, 0 end
-            local fraction = progress.fraction(
-                #calculation.rails, calculation.next_rail - 1,
-                #calculation.acc.cells, calculation.next_cell - 1,
-                settings.global["railbow-rail-calculations-per-tick"].value --[[@as number]],
-                settings.global["railbow-tile-calculations-per-tick"].value --[[@as number]])
+            local fraction = progress.fraction(calculation.rail_cost, calculation.rail_cost_done,
+                #calculation.acc.cells, calculation.next_cell - 1, progress.CELL_COST)
             return { "railbow-status.working", math.floor(fraction * 100) }, fraction
         end
     end
@@ -51,8 +48,7 @@ function status.update(player)
     if value then bar.value = value end
 end
 
---- Every connected player's (a calculation moving on changes the others' place
---- in the queue too).
+--- Every connected player's.
 function status.update_all()
     for _, player in pairs(game.connected_players) do status.update(player) end
 end
