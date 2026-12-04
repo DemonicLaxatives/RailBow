@@ -44,7 +44,10 @@ local function fill(stack, preset)
     local usable = presets.usable_tiles(preset.tiles, function(name) return prototypes.tile[name] ~= nil end)
     local tiles = {}
     for _, t in ipairs(pattern.pick(acc, usable, 1, #acc.cells, preset.mode)) do
-        tiles[#tiles + 1] = { name = t.name, position = { x = math.floor(t.position.x), y = math.floor(t.position.y) } }
+        -- (the null tile isn't laid: nothing to show)
+        if t.name ~= presets.NULL_TILE then
+            tiles[#tiles + 1] = { name = t.name, position = { x = math.floor(t.position.x), y = math.floor(t.position.y) } }
+        end
     end
     stack.set_blueprint_entities { {
         entity_number = 1,

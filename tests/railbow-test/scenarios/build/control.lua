@@ -263,6 +263,48 @@ step("  (back to normal)", function(player)
   set_global("railbow-work-per-tick", 4000)
 end)
 
+-- The null tile: the floor at its distances taken away; laid by hand first.
+local NULL = "railbow-null-tile"
+local function floor_by_hand(player, x, y0)
+  local tiles = {}
+  for tx = x - 10, x + 9 do for ty = y0, y0 + ROWS - 1 do tiles[#tiles + 1] = { name = "concrete", position = { tx, ty } } end end
+  surface.set_tiles(tiles, true, true, true, false, player)
+end
+step("null tile: offered by the tile pickers (blueprintable)", function()
+  check(prototypes.get_tile_filtered({ { filter = "blueprintable" } })[NULL], "blueprintable")
+end)
+
+step("null tile with instant build: the floor at its distances comes up", function(player)
+  floor_by_hand(player, 185, -20)
+  equal(flow.tile_counts(surface, east(185, -20))["concrete"], 220, "concrete laid by hand")
+  equal(surface.get_tile(190, -15).hidden_tile, "grass-1", "on grass")
+  local tiles = {}
+  for d = 1, 10 do tiles[d] = NULL end
+  tiles[-1] = "stone-path"
+  flow.set_preset(tiles)
+  dev("select", P, line(185, -20))
+end, "idle")
+
+step("  (grass again; nothing laid on the other side's null tiles either)", function()
+  equal(flow.tile_counts(surface, east(185, -20))["grass-1"], 220, "east: grass")
+  equal(flow.tile_counts(surface, east(185, -20))[NULL], nil, "no null tile laid")
+  equal(flow.tile_counts(surface, west(185, -20))["grass-1"], 220, "west (both ways: the positive offsets): grass")
+end)
+
+step("null tile with ghosts: the floor marked for deconstruction", function(player)
+  floor_by_hand(player, 185, 20)
+  player.cheat_mode = false
+  dev("select", P, line(185, 20))
+end, "idle")
+
+step("  (marked)", function(player)
+  equal(#surface.find_tiles_filtered { area = east(185, 20), to_be_deconstructed = true }, 220, "east marked")
+  equal(flow.tile_counts(surface, east(185, 20))["concrete"], 220, "still there, for the robots")
+  equal(surface.count_entities_filtered { area = east(185, 20), type = "tile-ghost" }, 0, "no ghosts")
+  player.cheat_mode = true
+  flow.set_preset(flow.sides("concrete", "stone-path"))
+end)
+
 step("a removed player's calculations go with them", function()
   set_global("railbow-work-per-tick", 100)
   dev("select", P, line(121, -70))

@@ -22,7 +22,7 @@ Select your rails and RailBow lays tiles alongside them: rainbows, hazard stripe
 
 ## What it does
 
-- **A tile for every distance** from the rail, 1 to 10, on each side: leave gaps, mirror the sides, or make them different.
+- **A tile for every distance** from the rail, 1 to 10, on each side: leave gaps, mirror the sides, or make them different. "Remove tiles" takes away the floor at a distance instead.
 - **Sides of travel:** signals in your selection say which way trains go, so the left and right of travel get their own tiles. Track trains take both ways gets the right side's tiles on both sides.
 - **Where sides meet** (one-way tracks side by side, crossings): the nearest rail's side, or the left or the right side laid over the other for straight seams.
 - **Presets:** as many as you like, picked from a drop-down, managed in a list; shared as exchange strings, or as blueprints (one preset, or all of them in a book).
@@ -39,7 +39,8 @@ Select your rails and RailBow lays tiles alongside them: rainbows, hazard stripe
 
     - click a picker to choose its tile;
     - right click clears it;
-    - Shift + right click copies its tile, Shift + left click pastes it.
+    - Shift + right click copies its tile, Shift + left click pastes it;
+    - click it holding a deconstruction planner for "Remove tiles": the floor at that distance is taken away.
 
     "Where sides meet" below the pickers decides what happens where one rail's left side meets another's right.
 

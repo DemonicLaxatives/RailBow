@@ -17,6 +17,7 @@ Version: 0.0.0
   Features:
     - Rails from other mods, such as Naked Rails, can be selected and get tiles.
     - Preset manager window: select, reorder, rename, copy and delete presets.
+    - "Remove tiles" in the tile pickers (or click a picker holding a deconstruction planner): picked for a distance, the floor there is taken away instead of a tile laid (marked for deconstruction, or removed at once with instant build).
     - Presets as blueprints: "Export as blueprint" in the export window puts the selected preset in your cursor as a blueprint (a rail, a signal showing the direction of travel, and the preset's tiles around them), the preset manager's book button every preset as a blueprint book. Holding one, the import button adds its presets at once.
     - "Where sides meet" for each preset: where one rail's left side meets another's right (one-way tracks side by side, crossings, junctions), the nearest rail's side, or the left or the right side laid over the other.
     - The configuration window shows how far your selection has got, with a loading bar.

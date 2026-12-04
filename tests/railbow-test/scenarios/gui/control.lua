@@ -120,6 +120,22 @@ step("shift + right click copies a tile, shift + left click pastes it", function
   equal(el("tile_selector_7").elem_value, "stone-path", "the picker shows it")
 end)
 
+step("a left click holding a deconstruction planner: remove tiles", function(player)
+  player.cursor_stack.set_stack { name = "deconstruction-planner" }
+  dev("click", P, "tile_selector_4", LEFT)
+  equal(tiles()[4], "railbow-null-tile", "+4: the null tile")
+  equal(el("tile_selector_4").elem_value, "railbow-null-tile", "the picker shows it")
+  dev("click", P, "tile_selector_3", RIGHT)
+  equal(tiles()[3], nil, "a right click still clears")
+  player.clear_cursor()
+  dev("click", P, "tile_selector_3", RIGHT, true)
+  dev("click", P, "tile_selector_7", RIGHT, true)
+  dev("click", P, "tile_selector_3", LEFT, true)
+  dev("click", P, "tile_selector_4", RIGHT)
+  equal(tiles()[3], "stone-path", "(back as it was: +3)")
+  equal(tiles()[4], nil, "(+4)")
+end)
+
 step("the drop-down switches presets, and the pickers with it", function()
   dev("select_item", P, "preset_dropdown", 1)
   equal(selected(), 1, "selected 1")

@@ -14,7 +14,6 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - GUI refinements
   - make it look just generally nicer
-- null-tile prototype, our own tile handled differently, used to mark existing tiles for deconstruction if it's chosen.
 - automatic cover selection (landfill/foundation/ice) see bezerio for how to determine it, add player settings for player set cover prefrence order
   - keep the current selection as normal behaviour
   - shift + select force build equivalent
@@ -22,7 +21,7 @@ What's left to do. Done work isn't listed: the git history has it.
 - built in presets
   - if https://mods.factorio.com/mod/color-coding is installed - add raibows, (will need to mark it as an optional dependacy)
 - swap the sides of a preset, by clicking on the direcion of travel element, flip it upside down
-- Tree, rock, and cliff clearing, with explicit user configurable deconstruction planner style fileters on prototypes.
+- Tree, rock, and cliff clearing, with explicit user configurable deconstruction planner style fileters on prototypes, or just a blanketed toggle to clear all cliffs, rocks and/or trees.
 - update screenshots
 
 ## Later

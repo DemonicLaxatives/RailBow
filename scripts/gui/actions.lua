@@ -227,8 +227,19 @@ function actions.tile.set(player, element)
     end
 end
 
+--- Whether the player holds a deconstruction planner (from the inventory or the library).
+--- @param player LuaPlayer
+--- @return boolean
+local function holds_deconstruction_planner(player)
+    local stack = player.cursor_stack
+    if stack and stack.valid_for_read then return stack.is_deconstruction_item end
+    local record = player.cursor_record
+    return record ~= nil and record.valid and record.type == "deconstruction-planner"
+end
+
 --- Clicks on a picker: right click clears it; shift + right click copies its
---- tile, shift + left click pastes the copied tile.
+--- tile, shift + left click pastes the copied tile; a left click holding a
+--- deconstruction planner picks the null tile (remove tiles).
 function actions.tile.click(player, element, event)
     local tool = tool_of(player)
     local preset = presets.selected(tool)
@@ -236,7 +247,11 @@ function actions.tile.click(player, element, event)
     local offset = element.tags.offset --[[@as integer]]
     local right = event.button == defines.mouse_button_type.right
     local left = event.button == defines.mouse_button_type.left
-    if event.shift and right then
+    if left and not event.shift and holds_deconstruction_planner(player) then
+        preset.tiles[offset] = presets.NULL_TILE
+        -- (new pickers: the one clicked would open its popup)
+        main_window.refresh_tiles(player)
+    elseif event.shift and right then
         tool.copied_tile = preset.tiles[offset]
         element.elem_value = common.shown_tile(preset.tiles[offset])
     elseif event.shift and left then

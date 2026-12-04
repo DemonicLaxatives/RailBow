@@ -8,7 +8,8 @@ settings.lua            mod settings: work per tick (map),
                         instant build (per player)
 data.lua                loads prototypes/
 prototypes/             the selection tool (item.lua: selects rails and signals by
-                        type), its shortcut and its custom input
+                        type), its shortcut and its custom input; the null tile
+                        (null-tile.lua)
 control.lua             storage, player setup, the mod-gui button, updates
                         (on_configuration_changed), event wiring
 scripts/selection.lua   a selection becomes a calculation in the queue
@@ -117,7 +118,17 @@ player's, however many ticks it takes and whatever they do meanwhile
 (`scripts/undo.lua`, from Bézierio: the item is found by a tag on its first
 action). A rail
 is never split, so a share may be overspent by one rail, and the players after
-get less. Rails removed meanwhile are skipped. A removed player's calculations
+get less. Rails removed meanwhile are skipped.
+
+**The null tile** (`prototypes/null-tile.lua`, "Remove tiles"): picked for an
+offset like any tile (or by a left click on a picker holding a deconstruction
+planner), it takes away the floor there instead of laying one. It's
+never placed: the calculator clears its places (`remove`), where the tile is
+minable: with instant build the tile underneath (`hidden_tile`) is put back, in
+the calculation's undo item; otherwise the tile is marked for deconstruction (the
+game takes no undo index for that, and adds nothing to the undo stack). Preset
+blueprints leave it out. A hidden item that places it makes it "blueprintable",
+the tile pickers' filter (there's no filter by name). A removed player's calculations
 go with them. After an update, calculations still queued are dropped (they're in
 another format), every tool is repaired (`presets.repair`), and RailBow's
 windows are closed. The window's status line (`scripts/gui/status.lua`) shows
@@ -240,7 +251,8 @@ offers hooks that do what the engine does and raise the mod's real handlers:
   instant (cheat mode, the setting, the editor), empty presets, removed tiles,
   signals alone, the queue, work per tick (a small selection in one tick, rails
   and tiles paced), one undo item per calculation (instant and ghosts, with
-  another action in between), rails removed meanwhile, a
+  another action in between), the null tile (offered by the pickers, the floor
+  taken up, or marked with ghosts), rails removed meanwhile, a
   removed player. Run with and without the DLC mods.
 - `tracks` (needs elevated-rails): connected track through every rail type, one
   way: the sides never swap; both ways: positive offsets only.

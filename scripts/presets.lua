@@ -22,6 +22,10 @@ local presets = {}
 
 local valid_mode = pattern.valid_mode
 
+--- The null tile (prototypes/null-tile.lua): picked for an offset, the floor
+--- there is taken away instead of a tile laid.
+presets.NULL_TILE = "railbow-null-tile"
+
 presets.MIN_OFFSET = -10
 presets.MAX_OFFSET = 10
 

@@ -4,6 +4,7 @@
 --- it sets (instant build) or builds as ghosts as it goes, all in one undo item
 --- of the player's (scripts/undo.lua).
 local pattern = require("scripts.pattern")
+local presets = require("scripts.presets")
 local progress = require("scripts.progress")
 local selection = require("scripts.selection")
 local status = require("scripts.gui.status")
@@ -11,15 +12,50 @@ local undo = require("scripts.undo")
 
 local calculator = {}
 
+--- The null tile's places: the floor there (a minable tile) taken away, by the
+--- player: marked for deconstruction, or with instant build the tile underneath
+--- put back (where the game knows one), in the calculation's undo item. (Marking
+--- a tile takes no undo index, and adds nothing to the undo stack.)
+--- @param calculation RailBowCalculation
+--- @param surface LuaSurface
+--- @param player LuaPlayer|nil
+--- @param positions {x: number, y: number}[]
+local function remove(calculation, surface, player, positions)
+    local force = calculation.force_index
+    for _, p in ipairs(positions) do
+        local tile = surface.get_tile(p.x, p.y)
+        if tile.prototype.mineable_properties.minable then
+            if calculation.instant_build then
+                local under = tile.hidden_tile
+                if under then
+                    surface.set_tiles({ { name = under, position = p } }, true, true, true, false, player,
+                        player and undo.index(calculation.undo, player))
+                    if player then undo.after(calculation.undo, player) end
+                end
+            elseif not tile.to_be_deconstructed() then
+                tile.order_deconstruction(force, player)
+            end
+        end
+    end
+end
+
 --- Sets some tiles (instant build) or builds tile ghosts for them, by the player,
 --- in the calculation's undo item. Ghosts skip tiles that are that already, and
---- places a ghost can't go (water, for most tiles).
+--- places a ghost can't go (water, for most tiles). The null tile's places are
+--- cleared instead (remove).
 --- @param calculation RailBowCalculation
 --- @param surface LuaSurface
 --- @param tiles {name: string, position: {x: number, y: number}}[]  # positions: tile centres
 local function lay(calculation, surface, tiles)
     local player = game.get_player(calculation.player_index)
     if not (player and player.valid) then player = nil end
+    local cleared, kept = {}, {}
+    for _, t in ipairs(tiles) do
+        if t.name == presets.NULL_TILE then cleared[#cleared + 1] = t.position else kept[#kept + 1] = t end
+    end
+    if #cleared > 0 then remove(calculation, surface, player, cleared) end
+    tiles = kept
+    if #tiles == 0 then return end
     if calculation.instant_build then
         local index = player and undo.index(calculation.undo, player)
         surface.set_tiles(tiles, true, true, true, false, player, index)
