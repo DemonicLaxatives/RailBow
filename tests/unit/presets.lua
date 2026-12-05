@@ -96,6 +96,46 @@ do
     h.equal(presets.from_exchange({ name = "old", tiles = {} }, exists).clear, nil, "clear: 1.2.5 strings have none")
 end
 
+-- Clearing decoratives: on, then a blacklist (default) or a whitelist.
+do
+    local d = presets.default_decoratives()
+    h.equal(d.on, false, "decoratives: off by default")
+    h.equal(d.list, "blacklist", "decoratives: an empty blacklist by default")
+    h.equal(presets.clears_decorative(d, "green-bush-mini"), false, "decoratives: the default clears nothing (off)")
+    d.on = true
+    h.equal(presets.clears_decorative(d, "green-bush-mini"), true, "decoratives: on, an empty blacklist clears everything")
+    local c = presets.valid_decoratives({ on = true, decoratives = { "sand-decal", "sand-decal", 5, "gone" } },
+        function(name) return name ~= "gone" end)
+    h.equal(table.concat(c.decoratives, ","), "sand-decal", "decoratives: duplicates, non-names and unknown ones out")
+    h.equal(c.list, "blacklist", "decoratives: what's missing takes the default")
+    h.equal(presets.clears_decorative(c, "green-bush-mini"), true, "decoratives: blacklist: an unlisted one")
+    h.equal(presets.clears_decorative(c, "sand-decal"), false, "decoratives: blacklist: a listed one spared")
+    c.list, c.decoratives = "whitelist", {}
+    h.equal(presets.clears_decorative(c, "sand-decal"), false, "decoratives: an empty whitelist clears nothing")
+    c.decoratives = { "sand-decal" }
+    h.equal(presets.clears_decorative(c, "sand-decal"), true, "decoratives: whitelist: a listed one")
+    h.equal(presets.clears_decorative(c, "green-bush-mini"), false, "decoratives: whitelist: not an unlisted one")
+    c.on = false
+    h.equal(presets.clears_decorative(c, "sand-decal"), false, "decoratives: off")
+    h.equal(presets.clears_decorative(nil, "sand-decal"), false, "decoratives: none")
+    h.equal(presets.valid_decoratives({ on = false }), nil, "decoratives: the defaults are nil")
+    h.equal(presets.valid_decoratives("junk"), nil, "decoratives: junk is nil")
+    -- (new presets, copies and exchange strings carry it)
+    h.equal(presets.new("n", {}, nil, nil, { on = true }).decoratives.on, true, "decoratives: a new preset's")
+    local tool = presets.new_tool()
+    tool.presets[1].decoratives = presets.valid_decoratives({ on = true, list = "whitelist", decoratives = { "sand-decal" } })
+    local copy = tool.presets[presets.copy(tool, 1)]
+    h.equal(copy.decoratives.on and copy.decoratives.list, "whitelist", "decoratives: copied")
+    copy.decoratives.decoratives[1] = "changed"
+    h.equal(tool.presets[1].decoratives.decoratives[1], "sand-decal", "decoratives: the copy its own")
+    local back = presets.from_exchange(presets.to_exchange(tool.presets[1]), exists, nil, function(name) return name == "sand-decal" end)
+    h.equal(back.decoratives.on and back.decoratives.decoratives[1], "sand-decal", "decoratives: through an exchange string")
+    h.equal(presets.from_exchange({ name = "old", tiles = {} }, exists).decoratives, nil, "decoratives: 1.2.5 strings have none")
+    tool.presets[2].decoratives = { on = "junk", decoratives = 5 }
+    presets.repair(tool)
+    h.equal(tool.presets[2].decoratives, nil, "decoratives: a broken one from a save, the defaults")
+end
+
 -- Hiding: never the selected one shown hidden, never the last shown one.
 do
     local tool = tool_with(4, 2)

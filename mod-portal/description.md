@@ -45,6 +45,8 @@ Select your rails and RailBow lays tiles alongside them: rainbows, hazard stripe
 
     **Clear trees, rocks and cliffs** below it marks those on the preset's tiles for deconstruction. The tree button beside it opens its filters, every tree, rock and cliff in the game under its kind: tick the kinds, then press the ones to spare (blacklist; none pressed, it clears everything) or the only ones to clear (whitelist).
 
+    **Clear decoratives** beside it removes the plants, small rocks and decals left on the preset's tiles, at once, ghosts or not (robots can't, and undo doesn't bring them back). The bush button opens its filters, every decorative in the game under each planet it grows on: press the ones to spare (blacklist) or the only ones to clear (whitelist).
+
 3. **Presets** are in the bar at the top: the drop-down switches between them, and the buttons add, rename, copy and delete. The list button opens the preset manager, to reorder them, hide the ones you don't use from the drop-down (the eye) and put them all in a blueprint book.
 
 4. **Get the selection tool** from the shortcut bar, or bind a key to "Get RailBow selection tool" in the controls settings.

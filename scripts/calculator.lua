@@ -86,6 +86,28 @@ local function clear(calculation, surface, player, tiles)
     end
 end
 
+--- Deletes the decoratives the preset clears (calculation.decoratives,
+--- presets.clears_decorative) on some tiles, at once, with ghosts too: robots
+--- can't take decoratives away, and undo can't bring them back.
+--- @param calculation RailBowCalculation
+--- @param surface LuaSurface
+--- @param tiles {name: string, position: {x: number, y: number}}[]
+local function clear_decoratives(calculation, surface, tiles)
+    -- (one search over the tiles' bounds, then only those on one of them)
+    local at, x0, y0, x1, y1 = {}, math.huge, math.huge, -math.huge, -math.huge
+    for _, t in ipairs(tiles) do
+        local x, y = math.floor(t.position.x), math.floor(t.position.y)
+        at[x .. "," .. y] = true
+        x0, y0, x1, y1 = math.min(x0, x), math.min(y0, y), math.max(x1, x + 1), math.max(y1, y + 1)
+    end
+    for _, d in ipairs(surface.find_decoratives_filtered { area = { { x0, y0 }, { x1, y1 } } }) do
+        local name, p = d.decorative.name, d.position
+        if at[p.x .. "," .. p.y] and presets.clears_decorative(calculation.decoratives, name) then
+            surface.destroy_decoratives { position = p, name = name }
+        end
+    end
+end
+
 --- A force selection: the cover to lay first under each tile whose ground can't
 --- take it (scripts/cover.lua), as {name, position} lists, bottom layer first.
 --- Tiles nothing can cover are left out of `tiles`; covered ones stay.
@@ -120,7 +142,7 @@ end
 --- places a ghost can't go (water, for most tiles). A force selection lays cover
 --- first where the ground can't take a tile. The null tile's places are cleared
 --- instead (remove). Trees, rocks and cliffs on any of them go first, as the
---- preset says (clear).
+--- preset says (clear), and its decoratives (clear_decoratives).
 --- @param calculation RailBowCalculation
 --- @param surface LuaSurface
 --- @param tiles {name: string, position: {x: number, y: number}}[]  # positions: tile centres
@@ -128,6 +150,7 @@ local function lay(calculation, surface, tiles)
     local player = game.get_player(calculation.player_index)
     if not (player and player.valid) then player = nil end
     if calculation.clear and calculation.clear.on then clear(calculation, surface, player, tiles) end
+    if calculation.decoratives and calculation.decoratives.on then clear_decoratives(calculation, surface, tiles) end
     local cleared, kept = {}, {}
     for _, t in ipairs(tiles) do
         if t.name == presets.NULL_TILE then cleared[#cleared + 1] = t.position else kept[#kept + 1] = t end

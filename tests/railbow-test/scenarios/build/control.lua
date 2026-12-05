@@ -498,6 +498,72 @@ step("  (instant build, a whitelist: the listed rock gone, the others there)", f
   equal(clear_of().on, false, "off again")
 end)
 
+-- Clearing decoratives: decals stay when tiles are laid over them, so they show it.
+local function decorative_at(x, y, name)
+  return #surface.find_decoratives_filtered { position = { x, y }, name = name } > 0
+end
+local function put(name, x, y)
+  surface.create_decoratives { check_collision = false, decoratives = { { name = name, position = { x, y }, amount = 1 } } }
+end
+local function decoratives_of() return flow.tool().presets[flow.tool().selected_preset].decoratives end
+
+step("decoratives not cleared: a decal stays on the tiles laid", function(player)
+  player.cheat_mode = true
+  flow.set_preset(flow.sides("concrete", "stone-path"))
+  equal(decoratives_of(), nil, "a new preset: off")
+  put("sand-decal", 25, 35)
+  dev("select", P, line(31, 30))
+end, "idle")
+
+step("  (still there)", function()
+  check((flow.tile_counts(surface, west(31, 30))["stone-path"] or 0) > 0, "tiles laid")
+  check(decorative_at(25, 35, "sand-decal"), "the decal on them")
+end)
+
+step("clear decoratives on: those on the tiles laid gone, at once", function()
+  in_window(function() dev("set_checked", P, "decoratives_on", true) end)
+  equal(decoratives_of().on, true, "on")
+  put("sand-decal", 65, 35)
+  put("sand-decal", 55, 35)
+  -- (19 tiles from the rail: no tile there)
+  put("sand-decal", 80, 35)
+  dev("select", P, line(61, 30))
+end, "idle")
+
+step("  (gone on the tiles, kept off them)", function()
+  check(not decorative_at(65, 35, "sand-decal"), "east")
+  check(not decorative_at(55, 35, "sand-decal"), "west")
+  check(decorative_at(80, 35, "sand-decal"), "off the tiles")
+end)
+
+step("a whitelist, as ghosts: only the listed decoratives, at once", function()
+  check(prototypes.decorative["sand-dune-decal"], "another decal")
+  in_window(function()
+    dev("click", P, "clear_filters_button")
+    dev("click", P, "decorative_filters_button")
+    check(flow.el("railbow_decoratives_window"), "the decorative filters open")
+    equal(flow.el("railbow_clear_window"), nil, "the clear filters closed")
+    dev("select_item", P, "decoratives_list", 2)
+    dev("click", P, "decorative_nauvis_sand-decal")
+    equal(flow.el("decorative_nauvis_sand-decal").toggled, true, "pressed")
+  end)
+  equal(flow.el("railbow_decoratives_window"), nil, "closed with the configuration window")
+  equal(decoratives_of().list, "whitelist", "a whitelist")
+  equal(table.concat(decoratives_of().decoratives, ","), "sand-decal", "the pressed one listed")
+  in_settings(function() dev("set_checked", P, "settings_instant_build", false) end)
+  put("sand-decal", 95, 35)
+  put("sand-dune-decal", 96, 36)
+  dev("select", P, line(91, 30))
+end, "idle")
+
+step("  (the listed decal gone under the ghosts, the other kept)", function()
+  check((flow.ghost_counts(surface, east(91, 30))["stone-path"] or 0) > 0, "ghosts")
+  check(not decorative_at(95, 35, "sand-decal"), "the listed one")
+  check(decorative_at(96, 36, "sand-dune-decal"), "the other")
+  in_settings(function() dev("set_checked", P, "settings_instant_build", true) end)
+  in_window(function() dev("set_checked", P, "decoratives_on", false) end)
+end)
+
 step("the map editor builds instantly", function(player)
   player.cheat_mode = false
   flow.set_preset(flow.sides("concrete", "stone-path"))

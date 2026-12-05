@@ -17,6 +17,7 @@
 --- @field tiles table<integer, string>  # tile name by offset (-10..10, not 0); gaps allowed
 --- @field mode string                  # where sides meet: a pattern.MODES ("nearest", "left", "right")
 --- @field clear RailBowClear|nil         # what selections clear from the tiles they lay (nil: the defaults, off)
+--- @field decoratives RailBowClearDecoratives|nil  # the decoratives they clear from them (nil: the defaults, off)
 --- @field hidden true|nil               # hidden from the configuration window's drop-down
 
 --- Trees, rocks and cliffs a preset's selections clear (presets.clears): when
@@ -79,6 +80,65 @@ function presets.default_clear()
     return { on = false, trees = true, rocks = true, cliffs = true, list = "blacklist", entities = {} }
 end
 
+--- Decoratives a preset's selections clear from the tiles they lay
+--- (presets.clears_decorative): when on, on a blacklist all but the listed ones,
+--- on a whitelist only the listed ones. Defaults (no setting): off, an empty
+--- blacklist (so turned on, it clears every decorative).
+--- @class RailBowClearDecoratives
+--- @field on boolean
+--- @field list string            # a CLEAR_LISTS
+--- @field decoratives string[]   # decorative names
+
+--- @return RailBowClearDecoratives
+function presets.default_decoratives()
+    return { on = false, list = "blacklist", decoratives = {} }
+end
+
+--- Names from a list as they should be: strings, once each, and (with `exists`)
+--- only those the game has.
+--- @param list any
+--- @param exists (fun(name: string): boolean)|nil
+--- @return string[]
+local function valid_names(list, exists)
+    local out, seen = {}, {}
+    if type(list) ~= "table" then return out end
+    for _, name in ipairs(list) do
+        if type(name) == "string" and not seen[name] and (not exists or exists(name)) then
+            seen[name] = true
+            out[#out + 1] = name
+        end
+    end
+    return out
+end
+
+--- A decoratives setting as it should be, from anything (a save, an exchange
+--- string): what's missing or wrong takes the default; unknown decoratives (and
+--- duplicates) are left out. nil when it's all the defaults.
+--- @param data any
+--- @param decorative_exists (fun(name: string): boolean)|nil  # nil: any name
+--- @return RailBowClearDecoratives|nil
+function presets.valid_decoratives(data, decorative_exists)
+    if type(data) ~= "table" then return nil end
+    local out = {
+        on = data.on == true,
+        list = data.list == "whitelist" and "whitelist" or "blacklist",
+        decoratives = valid_names(data.decoratives, decorative_exists),
+    }
+    if not out.on and out.list == "blacklist" and #out.decoratives == 0 then return nil end
+    return out
+end
+
+--- Whether a preset's decoratives setting clears a decorative.
+--- @param decoratives RailBowClearDecoratives|nil
+--- @param name string
+--- @return boolean
+function presets.clears_decorative(decoratives, name)
+    if not (decoratives and decoratives.on) then return false end
+    local listed = false
+    for _, d in ipairs(decoratives.decoratives) do listed = listed or d == name end
+    return listed == (decoratives.list == "whitelist")
+end
+
 --- A clear setting as it should be, from anything (a save, an exchange string):
 --- what's missing or wrong takes the default; unknown entities (and duplicates)
 --- are left out. Nil for the defaults themselves (nothing to keep).
@@ -91,17 +151,8 @@ function presets.valid_clear(data, entity_exists)
         on = data.on == true,
         trees = data.trees ~= false, rocks = data.rocks ~= false, cliffs = data.cliffs ~= false,
         list = data.list == "whitelist" and "whitelist" or "blacklist",
-        entities = {},
+        entities = valid_names(data.entities, entity_exists),
     }
-    local seen = {}
-    if type(data.entities) == "table" then
-        for _, name in ipairs(data.entities) do
-            if type(name) == "string" and not seen[name] and (not entity_exists or entity_exists(name)) then
-                seen[name] = true
-                out.entities[#out.entities + 1] = name
-            end
-        end
-    end
     if not out.on and out.trees and out.rocks and out.cliffs and out.list == "blacklist" and #out.entities == 0 then return nil end
     return out
 end
@@ -122,9 +173,11 @@ end
 --- @param tiles table<integer, string>|nil
 --- @param mode string|nil  # "nearest" unless given
 --- @param clear RailBowClear|nil
+--- @param decoratives RailBowClearDecoratives|nil
 --- @return RailBowPreset
-function presets.new(name, tiles, mode, clear)
-    return { name = name, tiles = tiles or {}, mode = valid_mode(mode), clear = presets.valid_clear(clear) }
+function presets.new(name, tiles, mode, clear, decoratives)
+    return { name = name, tiles = tiles or {}, mode = valid_mode(mode), clear = presets.valid_clear(clear),
+        decoratives = presets.valid_decoratives(decoratives) }
 end
 
 --- Whether new players get the built-in presets (the test mod turns it off).
@@ -156,10 +209,12 @@ end
 --- @param tiles table<integer, string>|nil
 --- @param name string|nil
 --- @param mode string|nil
+--- @param clear RailBowClear|nil
+--- @param decoratives RailBowClearDecoratives|nil
 --- @return integer  # its index
-function presets.add(tool, tiles, name, mode, clear)
+function presets.add(tool, tiles, name, mode, clear, decoratives)
     local index = #tool.presets + 1
-    tool.presets[index] = presets.new(name or presets.numbered_name(index), tiles, mode, clear)
+    tool.presets[index] = presets.new(name or presets.numbered_name(index), tiles, mode, clear, decoratives)
     return index
 end
 
@@ -170,7 +225,8 @@ end
 function presets.copy(tool, index)
     local preset = tool.presets[index]
     if not preset then return nil end
-    return presets.add(tool, copy_tiles(preset.tiles), presets.copy_name(preset.name), preset.mode, preset.clear)
+    return presets.add(tool, copy_tiles(preset.tiles), presets.copy_name(preset.name), preset.mode, preset.clear,
+        preset.decoratives)
 end
 
 --- Deletes a preset, unless it's the last one. The selected preset stays
@@ -329,6 +385,7 @@ function presets.repair(tool)
         if type(preset.name) ~= "string" then preset.name = presets.numbered_name(i) end
         preset.mode = valid_mode(preset.mode)
         preset.clear = presets.valid_clear(preset.clear)
+        preset.decoratives = presets.valid_decoratives(preset.decoratives)
         if preset.hidden ~= true then preset.hidden = nil end
     end
     if not tool.presets[tool.selected_preset] then tool.selected_preset = 1 end
@@ -365,20 +422,22 @@ end
 --- @param preset RailBowPreset
 --- @return table
 function presets.to_exchange(preset)
-    return { name = preset.name, tiles = copy_tiles(preset.tiles), mode = valid_mode(preset.mode), clear = presets.valid_clear(preset.clear) }
+    return { name = preset.name, tiles = copy_tiles(preset.tiles), mode = valid_mode(preset.mode), clear = presets.valid_clear(preset.clear),
+        decoratives = presets.valid_decoratives(preset.decoratives) }
 end
 
 --- The preset an exchange string holds (after decoding and JSON), or why not.
 --- Offsets come back as numbers (JSON makes them strings, or an array's indices);
 --- tiles that don't exist here, or at an offset out of range, are left out, and
---- so are entities to clear that don't exist here.
+--- so are entities and decoratives to clear that don't exist here.
 --- @param data any
 --- @param tile_exists fun(name: string): boolean
 --- @param entity_exists (fun(name: string): boolean)|nil  # nil: any name
+--- @param decorative_exists (fun(name: string): boolean)|nil  # nil: any name
 --- @return RailBowPreset|nil
 --- @return string|nil  # the problem: "not-a-table", "missing-fields"
 --- @return integer     # tiles left out
-function presets.from_exchange(data, tile_exists, entity_exists)
+function presets.from_exchange(data, tile_exists, entity_exists, decorative_exists)
     if type(data) ~= "table" then return nil, "not-a-table", 0 end
     if type(data.name) ~= "string" or type(data.tiles) ~= "table" then return nil, "missing-fields", 0 end
     local tiles, dropped = {}, 0
@@ -390,7 +449,8 @@ function presets.from_exchange(data, tile_exists, entity_exists)
             dropped = dropped + 1
         end
     end
-    return presets.new(data.name, tiles, data.mode, presets.valid_clear(data.clear, entity_exists)), nil, dropped
+    return presets.new(data.name, tiles, data.mode, presets.valid_clear(data.clear, entity_exists),
+        presets.valid_decoratives(data.decoratives, decorative_exists)), nil, dropped
 end
 
 return presets

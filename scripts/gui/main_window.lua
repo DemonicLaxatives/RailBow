@@ -10,7 +10,8 @@
 --- preset_rename, preset_copy, preset_delete, preset_export, preset_import,
 --- preset_manager_button; tile_table with tile_selector_<offset> (-10..10, not 0)
 --- and tile_arrow; preset_mode (where sides meet: pattern.MODES); in clear_box,
---- clear_on and clear_filters_button; status_label, status_bar; settings_button,
+--- clear_on, clear_filters_button, decoratives_on and decorative_filters_button;
+--- status_label, status_bar; settings_button,
 --- railbow_window_close.
 local common = require("scripts.gui.common")
 local pattern = require("scripts.pattern")
@@ -140,8 +141,9 @@ local function show_mode(dropdown, player)
     end
 end
 
---- Whether the selected preset clears trees, rocks and cliffs, and the button
---- for its filters (scripts/gui/clear_window.lua).
+--- Whether the selected preset clears trees, rocks and cliffs, and decoratives,
+--- each with the button for its filters (scripts/gui/clear_window.lua,
+--- scripts/gui/decoratives_window.lua).
 --- @param box LuaGuiElement
 --- @param player LuaPlayer
 local function fill_clear(box, player)
@@ -158,6 +160,18 @@ local function fill_clear(box, player)
     }
     common.tool_button(box, { name = "clear_filters_button", sprite = "entity/tree-01", tooltip = { "tooltips.railbow-clear-filters" },
         auto_toggle = true, toggled = player.gui.screen[common.FILTERS] ~= nil, tags = { group = "preset", action = "toggle_clear_filters" } })
+    local decoratives = preset and preset.decoratives or presets.default_decoratives()
+    box.add {
+        type = "checkbox",
+        name = "decoratives_on",
+        caption = { "captions.railbow-clear-decoratives" },
+        state = decoratives.on,
+        tooltip = { "tooltips.railbow-clear-decoratives" },
+        tags = { group = "preset", action = "set_decoratives_on" },
+    }
+    common.tool_button(box, { name = "decorative_filters_button", sprite = "decorative/green-bush-mini",
+        tooltip = { "tooltips.railbow-decorative-filters" }, auto_toggle = true, toggled = player.gui.screen[common.DECORATIVES] ~= nil,
+        tags = { group = "preset", action = "toggle_decorative_filters" } })
 end
 
 --- The preset bar, the tile pickers and the mode again (after the presets changed).

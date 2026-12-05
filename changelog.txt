@@ -26,6 +26,7 @@ Version: 0.0.0
     - Settings window (the gear in the configuration window's title bar): the cover tiles for shift + drag, in order.
     - Clearing, for each preset: "Clear trees, rocks and cliffs" marks them for deconstruction (or removes them, with instant build) on the tiles the preset lays. Its filters window lists every tree, rock and cliff in the game under its kind: tick the kinds, press the ones to spare (blacklist, the default; none pressed: everything) or the only ones to clear (whitelist). Exchange strings and blueprints carry it.
     - Click the arrow between the tile pickers to swap the preset's sides.
+    - Clearing decoratives, for each preset: "Clear decoratives" removes the plants, small rocks and decals left on the tiles the preset lays, at once (ghosts too: robots can't remove them; undo doesn't bring them back). Its filters window lists every decorative in the game under each planet that grows it (a modded planet too, and "Other"): press the ones to spare (blacklist) or the only ones to clear (whitelist). Exchange strings and blueprints carry it.
     - The preset manager's eye button hides a preset from the drop-down (not the selected one, nor the last one shown).
     - Built-in presets: new players get Hazard edges and Stone path after Default, and with the Color Coding mod, Rainbow, Port and starboard, RailBow (a ten-tile rainbow across both sides) and rainbows of its coloured concrete and stone path.
   Bugfixes:

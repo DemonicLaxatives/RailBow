@@ -21,6 +21,7 @@ local signal_types = {
 --- @field mode string                    # and its mode (pattern.MODES)
 --- @field cover string[]|nil              # a force selection: the player's cover items (empty: the defaults); nil: none laid
 --- @field clear RailBowClear|nil         # and what it clears from the tiles laid, as it was
+--- @field decoratives RailBowClearDecoratives|nil  # and the decoratives it clears from them
 --- @field rails LuaEntity[]
 --- @field rail_cost number               # their work (pattern.rail_cost), for the loading bar
 --- @field rail_cost_done number          # so far
@@ -86,6 +87,7 @@ local function set_up_calculation(player, entities, force)
         mode = preset.mode,
         cover = force and settings_window.cover_items(tool) or nil,
         clear = presets.valid_clear(preset.clear),
+        decoratives = presets.valid_decoratives(preset.decoratives),
         rails = rails,
         rail_cost = rail_cost,
         rail_cost_done = 0,

@@ -7,6 +7,7 @@
 --- window).
 local clear_window = require("scripts.gui.clear_window")
 local common = require("scripts.gui.common")
+local decoratives_window = require("scripts.gui.decoratives_window")
 local main_window = require("scripts.gui.main_window")
 local names = require("scripts.names")
 local pattern = require("scripts.pattern")
@@ -31,6 +32,7 @@ local function close_all(player)
     string_window.close(player)
     settings_window.close(player)
     clear_window.close(player)
+    decoratives_window.close(player)
     local frame = main_window.get(player)
     if frame then frame.destroy() end
 end
@@ -66,6 +68,9 @@ function actions.window.close(player, element)
         settings_window.close(player)
     elseif name == common.FILTERS then
         clear_window.close(player)
+        main_window.refresh(player)
+    elseif name == common.DECORATIVES then
+        decoratives_window.close(player)
         main_window.refresh(player)
     end
 end
@@ -164,9 +169,15 @@ function actions.preset.set_clear_on(player, element)
     change_clear(player, function(clear) clear.on = element.state end)
 end
 
---- The tree button beside it: open or close the clear filters window.
+--- The tree button beside it: open or close the clear filters window (it opens
+--- where the decorative filters window is: that one closes).
 function actions.preset.toggle_clear_filters(player)
-    if clear_window.get(player) then clear_window.close(player) else clear_window.open(player) end
+    if clear_window.get(player) then
+        clear_window.close(player)
+    else
+        decoratives_window.close(player)
+        clear_window.open(player)
+    end
     main_window.refresh(player)
 end
 
@@ -193,6 +204,59 @@ function actions.preset.toggle_clear_entity(player, element)
         if added then kept[#kept + 1] = name end
         clear.entities = kept
         element.toggled = added
+    end, true)
+end
+
+--- Changes which decoratives the selected preset clears, then shows it again.
+--- @param player LuaPlayer
+--- @param change fun(decoratives: RailBowClearDecoratives)
+--- @param keep_filters boolean|nil  # the filters window as it is (it shows the change already)
+local function change_decoratives(player, change, keep_filters)
+    local preset = presets.selected(tool_of(player))
+    if not preset then return end
+    local decoratives = preset.decoratives or presets.default_decoratives()
+    change(decoratives)
+    preset.decoratives = presets.valid_decoratives(decoratives)
+    main_window.refresh(player)
+    if not keep_filters then decoratives_window.refresh(player) end
+    string_window.refresh(player)
+end
+
+--- The "Clear decoratives" checkbox.
+function actions.preset.set_decoratives_on(player, element)
+    change_decoratives(player, function(decoratives) decoratives.on = element.state end)
+end
+
+--- The bush button beside it: open or close the decorative filters window (it
+--- opens where the clear filters window is: that one closes).
+function actions.preset.toggle_decorative_filters(player)
+    if decoratives_window.get(player) then
+        decoratives_window.close(player)
+    else
+        clear_window.close(player)
+        decoratives_window.open(player)
+    end
+    main_window.refresh(player)
+end
+
+--- The decorative filters' drop-down: whitelist or blacklist.
+function actions.preset.set_decoratives_list(player, element)
+    change_decoratives(player, function(decoratives) decoratives.list = presets.CLEAR_LISTS[element.selected_index] end)
+end
+
+--- A decorative's button in the decorative filters window: on the list, or off it.
+function actions.preset.toggle_clear_decorative(player, element)
+    local name = element.tags.decorative --[[@as string]]
+    -- (not rebuilt: the list would scroll back to the top)
+    change_decoratives(player, function(decoratives)
+        local kept = {}
+        for _, d in ipairs(decoratives.decoratives) do
+            if d ~= name then kept[#kept + 1] = d end
+        end
+        local added = #kept == #decoratives.decoratives
+        if added then kept[#kept + 1] = name end
+        decoratives.decoratives = kept
+        decoratives_window.show_toggled(player, name, added)
     end, true)
 end
 
@@ -268,7 +332,7 @@ function actions.preset.import(player)
     end
     if note then player.print(note, { color = { 1, 0.8, 0.4 } }) end
     local tool = tool_of(player)
-    presets.select(tool, presets.add(tool, preset.tiles, preset.name, preset.mode, preset.clear))
+    presets.select(tool, presets.add(tool, preset.tiles, preset.name, preset.mode, preset.clear, preset.decoratives))
     string_window.close(player)
     refresh(player)
 end

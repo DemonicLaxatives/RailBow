@@ -84,6 +84,13 @@ into the calculation): when on, before a batch is laid, the trees, rocks
 standing on its tiles that `presets.clears` says go are marked for
 deconstruction, or destroyed with instant build, in the calculation's undo
 item. One search over the batch's bounds, then only those on one of its tiles.
+A preset's `decoratives` (RailBowClearDecoratives: on or off, a blacklist or
+whitelist of decorative names; edited in `scripts/gui/decoratives_window.lua`)
+works the same way, but deletes the decoratives on the batch's tiles at once,
+with ghosts too: robots can't remove decoratives, and the undo item can't hold
+them. The filters window's sections come from the prototypes: each space
+location whose map generation places decoratives (so a mod's planet gets one),
+then "Other" for decoratives none places.
 The game marks cliffs only for a force with cliff explosives. Exchange strings
 carry it (1.2.5 ignores it).
 
@@ -171,8 +178,9 @@ line), the preset
 manager (`preset_manager.lua`; its eye hides a preset from the drop-down,
 `presets.visible`) and the export / import window
 (`string_window.lua`), opened from the preset bar side by side below it, the
-settings and clear filters windows (`settings_window.lua`, `clear_window.lua`)
-beside it, and closed with the configuration window (its X, the RailBow button, E or Esc).
+settings and clear or decorative filters windows (`settings_window.lua`,
+`clear_window.lua`, `decoratives_window.lua`; the two filters windows share a
+place, one at a time) beside it, and closed with the configuration window (its X, the RailBow button, E or Esc).
 `refresh.lua` redraws whichever of them are open after the presets change.
 
 Presets also travel as blueprints, as in Bézierio (`scripts/preset_blueprint.lua`):

@@ -316,6 +316,26 @@ step("tiles nothing places in a string are left out, a preset's shown empty", fu
   dev("set_tool", P, tool)
 end)
 
+step("the decorative filters: a section per planet the game has, every decorative in one", function()
+  dev("click", P, "decorative_filters_button")
+  check(flow.el("railbow_decoratives_window"), "open")
+  local shown = {}
+  for _, location in pairs(prototypes.space_location) do
+    local mgs = location.map_gen_settings
+    local placed = mgs and mgs.autoplace_settings and mgs.autoplace_settings.decorative
+    for name in pairs(placed and placed.settings or {}) do
+      check(flow.el("decoratives_section_" .. location.name), "a section for " .. location.name)
+      check(flow.el("decorative_" .. location.name .. "_" .. name), name .. " under " .. location.name)
+      shown[name] = true
+    end
+  end
+  for name in pairs(prototypes.decorative) do
+    if not shown[name] then check(flow.el("decorative_other_" .. name), name .. " under Other") end
+  end
+  dev("click", P, "railbow_decoratives_window_close")
+  equal(flow.el("railbow_decoratives_window"), nil, "closed")
+end)
+
 step("the preset manager lists the presets", function(player)
   dev("click", P, "preset_manager_button")
   check(player.gui.screen.railbow_preset_manager, "manager window")

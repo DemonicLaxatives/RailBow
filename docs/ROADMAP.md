@@ -14,7 +14,6 @@ What's left to do. Done work isn't listed: the git history has it.
 
 - screenshots: the portal pictures are made (`tests/look.sh portal`); commit
   them with the release
-- add a toggle to clear decoratives, add a detailed filter for them just like for trees and rocks, if possible split the decoratives into some sections, so they're all not in a big pile, maybe by surface they spawn on, or if they have some internal categories of their own - could use that.
 
 ## Later
 
