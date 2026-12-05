@@ -27,12 +27,13 @@ Version: 0.0.0
     - Clearing, for each preset: "Clear trees, rocks and cliffs" marks them for deconstruction (or removes them, with instant build) on the tiles the preset lays. Its filters window lists every tree, rock and cliff in the game under its kind: tick the kinds, press the ones to spare (blacklist, the default; none pressed: everything) or the only ones to clear (whitelist). Exchange strings and blueprints carry it.
     - Click the arrow between the tile pickers to swap the preset's sides.
     - The preset manager's eye button hides a preset from the drop-down (not the selected one, nor the last one shown).
-    - Built-in presets: new players get Rainbow, Port and starboard, Hazard edges and Stone path after Default, and with the Color Coding mod, RailBow (a ten-tile rainbow across both sides) and rainbows of its coloured concrete and stone path.
+    - Built-in presets: new players get Hazard edges and Stone path after Default, and with the Color Coding mod, Rainbow, Port and starboard, RailBow (a ten-tile rainbow across both sides) and rainbows of its coloured concrete and stone path.
   Bugfixes:
     - Fixed importing a preset: every tile came out empty.
     - Fixed a crash when the selection held only rail signals, and selections queued after it never being built.
     - Fixed a crash when a selected rail was removed before its tiles were laid.
     - Fixed a crash when a preset held a tile from a mod that has since been removed.
+    - Fixed a crash when a preset held a tile no item places (the base game's coloured refined concrete) and its tiles were laid as ghosts; set at once, they couldn't be mined. Such tiles are skipped, shown empty in the pickers, and left out of imports.
     - Fixed a crash when pressing the export or import button while its window was already open.
     - Fixed removing a player leaving some of their calculations in the queue.
     - Fixed every selection leaving an unused inventory behind in the save.

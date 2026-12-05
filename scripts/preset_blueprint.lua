@@ -11,6 +11,7 @@
 --- holds (books in books too), from the inventory or the blueprint library.
 local pattern = require("scripts.pattern")
 local presets = require("scripts.presets")
+local common = require("scripts.gui.common")
 local string_window = require("scripts.gui.string_window")
 
 local lib = {}
@@ -41,7 +42,7 @@ local function fill(stack, preset)
     local acc = pattern.new()
     pattern.add_rail(acc, "straight-rail", defines.direction.north, RAIL.x + 0.5, RAIL.y + 0.5, pattern.DRIVE.reversed)
     -- (a tile from a mod since removed can't go in a blueprint)
-    local usable = presets.usable_tiles(preset.tiles, function(name) return prototypes.tile[name] ~= nil end)
+    local usable = presets.usable_tiles(preset.tiles, common.placeable_tile)
     local tiles = {}
     for _, t in ipairs(pattern.pick(acc, usable, 1, #acc.cells, preset.mode)) do
         -- (the null tile isn't laid: nothing to show)

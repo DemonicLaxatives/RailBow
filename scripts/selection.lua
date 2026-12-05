@@ -3,6 +3,7 @@
 local drive_directions = require("scripts.direction")
 local pattern = require("scripts.pattern")
 local presets = require("scripts.presets")
+local common = require("scripts.gui.common")
 local settings_window = require("scripts.gui.settings_window")
 local status = require("scripts.gui.status")
 
@@ -57,7 +58,7 @@ local function set_up_calculation(player, entities, force)
     local tool = storage.railbow_tools[player.index]
     local preset = tool and presets.selected(tool)
     if not preset then return end
-    local tiles, any = presets.usable_tiles(preset.tiles, function(name) return prototypes.tile[name] ~= nil end)
+    local tiles, any = presets.usable_tiles(preset.tiles, common.placeable_tile)
     if not any then return end
 
     local signals, rails = {}, {}

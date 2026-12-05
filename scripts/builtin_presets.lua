@@ -1,7 +1,9 @@
 --- The presets every new player gets after "Default" (presets.new_tool), named
 --- from the locale (railbow-preset-name.<key>; `name` is the English, until the
 --- translation comes). One whose tiles a game doesn't all have is left out: the
---- color-coding ones without that mod (its tiles are <kind>-<colour>).
+--- color-coding ones without that mod (its tiles are <kind>-<colour>). (The base
+--- game's coloured refined concrete, <colour>-refined-concrete, isn't used: no
+--- item places it.)
 ---
 --- No game access: the unit tests load this.
 
@@ -23,13 +25,14 @@ end
 
 --- @type {key: string, name: string, tiles: table<integer, string>}[]
 return {
-    { key = "rainbow", name = "Rainbow", tiles = rainbow("%s-refined-concrete") },
+    -- (with color-coding)
+    { key = "rainbow", name = "Rainbow", tiles = rainbow("refined-concrete-%s") },
     {
         key = "port-and-starboard",
         name = "Port and starboard",
         tiles = {
-            [-1] = "red-refined-concrete", [-2] = "red-refined-concrete", [-3] = "red-refined-concrete",
-            [1] = "green-refined-concrete", [2] = "green-refined-concrete", [3] = "green-refined-concrete",
+            [-1] = "refined-concrete-red", [-2] = "refined-concrete-red", [-3] = "refined-concrete-red",
+            [1] = "refined-concrete-green", [2] = "refined-concrete-green", [3] = "refined-concrete-green",
         },
     },
     {
@@ -40,6 +43,7 @@ return {
             [1] = "refined-concrete", [2] = "refined-concrete", [3] = "refined-hazard-concrete-right",
         },
     },
+    -- (base game)
     { key = "stone-path", name = "Stone path", tiles = both({ "stone-path", "stone-path" }) },
     -- (with color-coding)
     {

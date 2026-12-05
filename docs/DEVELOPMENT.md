@@ -57,8 +57,10 @@ how a tile picks its offset (see The pattern).
 
 **Selecting** (`selection.lua`). The tool selects rails and rail signals by type,
 so other mods' rails come along. The selection becomes a calculation if it holds
-a rail and the selected preset a tile that exists (tiles of a removed mod are
-skipped). Signals alone queue nothing. The calculation keeps a copy of the
+a rail and the selected preset a tile RailBow can lay: one an item places
+(`common.placeable_tile`, as the pickers offer). Others are skipped: a removed
+mod's, and the base game's coloured refined concrete, which can't be a ghost
+and couldn't be mined. Pickers show them empty, and imports leave them out. Signals alone queue nothing. The calculation keeps a copy of the
 preset's tiles, the rails, how each rail is driven over (`direction.lua`, from
 the signals in the selection only), and whether to build instantly: the per
 player setting, and only in cheat mode, the map editor or god mode; otherwise

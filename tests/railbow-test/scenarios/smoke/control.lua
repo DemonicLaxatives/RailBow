@@ -55,9 +55,8 @@ step("with the built-in presets, a new player gets them after Default", function
   local tool = flow.tool()
   local names = {}
   for i, p in ipairs(tool.presets) do names[i] = p.name end
-  -- (no color-coding here: its rainbows are left out)
-  equal(table.concat(names, ", "), "Default, Rainbow, Port and starboard, Hazard edges, Stone path", "presets")
-  equal(tool.presets[2].tiles[-7], "purple-refined-concrete", "the rainbow's outermost")
+  -- (no color-coding here: the colourful ones are left out)
+  equal(table.concat(names, ", "), "Default, Hazard edges, Stone path", "presets")
   equal(tool.selected_preset, 1, "Default selected")
 end)
 

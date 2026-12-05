@@ -47,9 +47,8 @@ function lib.parse(text)
     local json = helpers.decode_string(text)
     local data = json and helpers.json_to_table(json)
     if not data then return nil, { "railbow-message.import-not-a-string" } end
-    local preset, problem, dropped = presets.from_exchange(data, function(name)
-        return prototypes.tile[name] ~= nil
-    end, function(name) return prototypes.entity[name] ~= nil end)
+    local preset, problem, dropped = presets.from_exchange(data, common.placeable_tile,
+        function(name) return prototypes.entity[name] ~= nil end)
     if not preset then
         return nil, { problem == "not-a-table" and "railbow-message.import-not-a-table" or "railbow-message.import-missing-fields" }
     end

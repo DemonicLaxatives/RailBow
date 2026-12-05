@@ -3,6 +3,7 @@ local mod_gui = require("mod-gui")
 local gui_events = require("scripts.gui.events")
 local names = require("scripts.names")
 local presets = require("scripts.presets")
+local common = require("scripts.gui.common")
 local status = require("scripts.gui.status")
 
 -- storage.railbow_tools: RailBowSelectionTool by player index (scripts/presets.lua)
@@ -16,7 +17,7 @@ local function initialize_player(player)
         presets.repair(tool)
     else
         local keys
-        tool, keys = presets.new_tool(presets.with_builtin and function(name) return prototypes.tile[name] ~= nil end or nil)
+        tool, keys = presets.new_tool(presets.with_builtin and common.placeable_tile or nil)
         storage.railbow_tools[player.index] = tool
         for i, key in ipairs(keys) do names.translate(player, tool.presets[i], { "railbow-preset-name." .. key }) end
     end

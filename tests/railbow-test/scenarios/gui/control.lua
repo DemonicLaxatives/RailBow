@@ -296,6 +296,26 @@ step("unknown tiles in a string are left out", function()
   equal(p.tiles[2], nil, "+2 left out")
 end)
 
+step("tiles nothing places in a string are left out, a preset's shown empty", function()
+  local s = helpers.encode_string(helpers.table_to_json({ name = "coloured", tiles = { ["1"] = "concrete", ["2"] = "green-refined-concrete" } }))
+  dev("click", P, "preset_import")
+  dev("type_text", P, "import_string", s)
+  dev("click", P, "import_confirm")
+  local p = flow.tool().presets[7]
+  equal(p.name, "coloured", "imported")
+  equal(p.tiles[2], nil, "+2 left out")
+  -- (a preset from before: the old built-in Port and starboard)
+  local tool = flow.tool()
+  p.tiles[2] = "green-refined-concrete"
+  dev("set_tool", P, tool)
+  equal(flow.el("tile_selector_2").elem_value, nil, "its picker empty")
+  equal(flow.el("tile_selector_1").elem_value, "concrete", "the rest shown")
+  -- (as the step before left it: "modded" last, selected)
+  table.remove(tool.presets, 7)
+  tool.selected_preset = 6
+  dev("set_tool", P, tool)
+end)
+
 step("the preset manager lists the presets", function(player)
   dev("click", P, "preset_manager_button")
   check(player.gui.screen.railbow_preset_manager, "manager window")

@@ -46,12 +46,23 @@ function common.find(player, name)
     return nil
 end
 
---- A tile's name if the game has that tile (one from a mod since removed it
---- hasn't), so a picker can show it.
+--- Whether RailBow can lay this tile: an item places it, as for the tiles the
+--- pickers offer, so it can be a ghost and be mined again. A tile from a mod
+--- since removed isn't, nor one only the map editor places (the base game's
+--- coloured refined concrete).
+--- @param name string
+--- @return boolean
+function common.placeable_tile(name)
+    local tile = prototypes.tile[name]
+    return tile ~= nil and next(tile.items_to_place_this or {}) ~= nil
+end
+
+--- A tile's name if RailBow can lay it (common.placeable_tile), so a picker can
+--- show it; others show empty.
 --- @param name string|nil
 --- @return string|nil
 function common.shown_tile(name)
-    return name and prototypes.tile[name] and name or nil
+    return name and common.placeable_tile(name) and name or nil
 end
 
 --- Where the preset manager (column 0) and the export / import window (column 1)

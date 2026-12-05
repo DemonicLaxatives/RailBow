@@ -34,9 +34,9 @@ do
         -- (color-coding's tiles: <kind>-<colour>)
         return not (name:find("^concrete%-") or name:find("^refined%-concrete%-") or name:find("^stone%-path%-"))
     end)
-    h.equal(#tool.presets, 5, "built-ins: Default and the four base ones")
-    h.equal(table.concat(keys, " "), "default rainbow port-and-starboard hazard-edges stone-path", "built-ins: their name keys")
-    h.equal(tool.presets[5].tiles[-2], "stone-path", "built-ins: the tiles")
+    h.equal(#tool.presets, 3, "built-ins: Default and the two base ones")
+    h.equal(table.concat(keys, " "), "default hazard-edges stone-path", "built-ins: their name keys")
+    h.equal(tool.presets[3].tiles[-2], "stone-path", "built-ins: the tiles")
     h.equal(#presets.new_tool(function() return true end).presets, 8, "built-ins: color-coding's too, with its tiles")
 end
 

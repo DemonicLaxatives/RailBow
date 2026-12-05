@@ -12,25 +12,8 @@ What's left to do. Done work isn't listed: the git history has it.
 
 ## Features and work to be done
 
-- GUI refinements
-  - make it look just generally nicer
-- update screenshots: record the portal scenes (see DEVELOPMENT.md, Portal
-  pictures), then copy the pictures to `mod-portal/images`
-- fix: some of the presets with refined concrete have a weird version of the tile, which crashes lua if used as ghost, and if built instantly is un-deconstructable
-  ```
-  The mod RailBow (1.2.5) caused a non-recoverable error.
-  Please report this error to the mod author.
-
-  Error while running event RailBow::on_tick (ID 0)
-  green-refined-concrete can not be part a tile ghost.
-  stack traceback:
-    [C]: in function 'can_place_entity'
-    __RailBow__/scripts/calculator.lua:162: in function 'lay'
-    __RailBow__/scripts/calculator.lua:202: in function 'step'
-    __RailBow__/scripts/progress.lua:36: in function 'share'
-    __RailBow__/scripts/calculator.lua:211: in function 'handler'
-    __core__/lualib/event_handler.lua:72: in function <__core__/lualib/event_handler.lua:70>
-  ```
+- screenshots: the portal pictures are made (`tests/look.sh portal`); commit
+  them with the release
 - add a toggle to clear decoratives, add a detailed filter for them just like for trees and rocks, if possible split the decoratives into some sections, so they're all not in a big pile, maybe by surface they spawn on, or if they have some internal categories of their own - could use that.
 
 ## Later
