@@ -9,8 +9,10 @@ local dev = { events = {} }
 if not script.active_mods["railbow-test"] then return dev end
 local presets = require("scripts.presets")
 local string_window = require("scripts.gui.string_window")
--- (the scenarios expect a new player to have only "Default"; see builtin_presets)
-presets.with_builtin = false
+-- (the scenarios expect a new player to have only "Default"; see builtin_presets.
+-- Only in them: a world of your own, with the test mod on to record portal
+-- scenes, keeps the built-in presets)
+presets.with_builtin = script.level.mod_name ~= "railbow-test"
 
 --- Depth first: the first element named `name` under `root` (root included).
 --- @param root LuaGuiElement

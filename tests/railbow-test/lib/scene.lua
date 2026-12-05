@@ -48,6 +48,10 @@ local function copy_area(from, to, area)
     clone_tiles = true, clone_entities = true, clone_decoratives = true,
     clear_destination_entities = true, clear_destination_decoratives = true, expand_map = true,
     create_build_effect_smoke = false }
+  -- (clone_area leaves out the tile under a floor: what a null tile uncovers)
+  for _, t in pairs(from.find_tiles_filtered { area = area, has_hidden_tile = true }) do
+    to.set_hidden_tile(t.position, t.hidden_tile)
+  end
 end
 
 --- `area` of `surface` copied onto the hidden surface, at the same positions.
@@ -173,13 +177,20 @@ function scene.build(surface, part, area, force)
     stack.blueprint_position_relative_to_grid = { x = 0, y = 0 }
     local ghosts = stack.build_blueprint { surface = surface, force = force, position = { x = 0.5, y = 0.5 },
       build_mode = defines.build_mode.forced, raise_built = false }
-    for _, g in pairs(ghosts) do
-      if g.valid and g.type == "entity-ghost" and not g.revive() then
-        -- (a tree that was cut down after the freeze, back from the frozen copy)
-        for _, n in pairs(surface.find_entities_filtered { area = g.bounding_box, type = NATURAL }) do n.destroy() end
-        if not g.revive() then failed = failed + 1 end
+    -- (again while it helps: an elevated rail needs what holds it up built first)
+    local left = ghosts
+    repeat
+      local before, retry = #left, {}
+      for _, g in pairs(left) do
+        if g.valid and g.type == "entity-ghost" and not g.revive() then
+          -- (a tree that was cut down after the freeze, back from the frozen copy)
+          for _, n in pairs(surface.find_entities_filtered { area = g.bounding_box, type = NATURAL }) do n.destroy() end
+          if not g.revive() then retry[#retry + 1] = g end
+        end
       end
-    end
+      left = retry
+    until #left == 0 or #left == before
+    failed = #left
     inventory.destroy()
   end
   return failed

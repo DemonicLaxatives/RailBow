@@ -10,11 +10,13 @@
 #            set of mods among them, the mods taken from your game's mods folder
 # (For the modes, tests/methods.sh draws them without the game's window.)
 # A scenario writes script-output/look-done when its screenshots are taken.
-# Usage: tests/look.sh [scenario] [out folder]   (default: look, tests/look-output)
+# Usage: tests/look.sh [scenario] [out folder]   (default: look, tests/look-output;
+#   portal: mod-portal/images)
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 SCENARIO="${1:-look}"
 OUT="${2:-$REPO/tests/look-output}"
+[[ "$SCENARIO" == "portal" && -z "${2:-}" ]] && OUT="$REPO/mod-portal/images"
 FACTORIO="${FACTORIO:-$HOME/Games/factorio/bin/x64/factorio}"
 READ_DATA="$(cd "$(dirname "$FACTORIO")/../../data" && pwd)"
 SCENES="$REPO/tests/railbow-test/scenes"

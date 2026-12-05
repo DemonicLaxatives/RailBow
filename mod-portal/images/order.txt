@@ -1,7 +1,6 @@
-rainbow-straight.png
-rainbow-curve.png
-flag-crossing.png
-red-white-crossing.png
-stone-paths.png
-figure-eight.png
-interchange.png
+basics.png
+crossing-normal.png
+crossing-left.png
+filters.png
+null-tile.png
+elevated.png

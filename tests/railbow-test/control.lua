@@ -107,7 +107,7 @@ local function record_shot(player_index, name)
     if frame then windows[#windows + 1] = { name = window, location = frame.location, mode = frame.tags.mode } end
   end
   local s = {
-    name = name, resolution = player.display_resolution, scale = player.display_scale, daytime = surface.daytime,
+    name = name, planet = surface.planet and surface.planet.name, resolution = player.display_resolution, scale = player.display_scale, daytime = surface.daytime,
     camera = { position = player.position, zoom = player.zoom }, area = area,
     tiles = part.tiles, natural = part.natural, blueprint = part.blueprint,
     selections = r.selections, tiles_after = r.tiles_after,

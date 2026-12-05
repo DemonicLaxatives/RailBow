@@ -7,6 +7,7 @@ local step, check, equal, dev = flow.step, flow.check, flow.equal, flow.dev
 local P = flow.P
 
 local AREA = { left_top = { x = 280, y = -30 }, right_bottom = { x = 330, y = 30 } }
+local HIDDEN = { x = 282, y = -25 }
 local surface, rails, frozen, expected, part, selection
 
 --- Entities in the area by name (characters left out).
@@ -44,6 +45,9 @@ step("a world: rails, a signal, trees, a rock, a decorative", function(player)
   check(surface.create_entity { name = "tree-01", position = { 304.5, 0.5 } }, "a tree in the lamp's way")
   surface.create_decoratives { check_collision = false, decoratives = { { name = "green-bush-mini", position = { 288, 0 }, amount = 1 } } }
   equal(decorative_count(), 1, "the decorative")
+  -- (what a null tile would uncover: not what the ground would make up again)
+  surface.set_tiles({ { name = "concrete", position = HIDDEN } }, true)
+  surface.set_hidden_tile(HIDDEN, "sand-1")
 end)
 
 step("frozen, then a RailBow selection and a lamp built after", function()
@@ -81,6 +85,7 @@ step("the same as before", function()
   same(now.tiles, expected.tiles, "tiles")
   same(now.entities, expected.entities, "entities")
   equal(now.decoratives, expected.decoratives, "decoratives")
+  equal(surface.get_tile(HIDDEN.x, HIDDEN.y).hidden_tile, "sand-1", "the tile under the concrete")
 end)
 
 step("restored: as frozen", function()
@@ -89,6 +94,7 @@ step("restored: as frozen", function()
   equal(now.entities["small-lamp"], nil, "no lamp")
   equal(now.tiles["refined-concrete"], nil, "no RailBow tiles")
   equal(now.entities["straight-rail"], #rails, "the rails")
+  equal(surface.get_tile(HIDDEN.x, HIDDEN.y).hidden_tile, "sand-1", "the tile under the concrete")
 end)
 
 step("serialised", function()
@@ -133,6 +139,7 @@ step("recorder: a bad name refused, the shot recorded", function()
   equal(#s.windows, 0, "windows")
   check(#s.tiles.rows > 0 and s.blueprint ~= "", "the world")
   check(type(s.daytime) == "number" and s.scale and s.resolution.width, "daytime, scale, resolution")
+  equal(s.planet, "nauvis", "planet")
 end)
 
 step("recorder: a selected rail gone, a warning", function()

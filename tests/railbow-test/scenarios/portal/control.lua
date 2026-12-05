@@ -2,7 +2,7 @@
 -- (tests/railbow-test/scenes, recorded with /record-shot; see
 -- docs/DEVELOPMENT.md, Portal pictures). Each scene's world is rebuilt, its
 -- RailBow selections replayed with the current mod, its windows opened where
--- they were, and the picture taken (portal-<name>.png). tests/look.sh portal
+-- they were, and the picture taken (<name>.png). tests/look.sh portal
 -- runs it, once per UI scale and set of mods, naming the scenes for the run in
 -- scenes/run.lua.
 local flow = require("__railbow-test__/lib/flow")
@@ -102,6 +102,10 @@ script.on_event(defines.events.on_tick, function(e)
     if math.abs(player.display_scale - s.scale) > 0.01 then
       return fail("recorded at UI scale " .. s.scale .. ", the game runs at " .. player.display_scale)
     end
+    -- (the planet's own light, and its ground under the floor where nothing was recorded)
+    local planet = game.planets[s.planet or "nauvis"]
+    if not planet then return fail("recorded on " .. s.planet .. ", which this game doesn't have") end
+    surface = planet.surface or planet.create_surface()
     local a = s.area
     surface.request_to_generate_chunks({ (a.left_top.x + a.right_bottom.x) / 2, (a.left_top.y + a.right_bottom.y) / 2 },
       math.ceil(math.max(a.right_bottom.x - a.left_top.x, a.right_bottom.y - a.left_top.y) / 64) + 1)
@@ -110,7 +114,7 @@ script.on_event(defines.events.on_tick, function(e)
     if not built then return fail(tostring(failed)) end
     if failed > 0 then log("LOOK " .. s.name .. ": " .. failed .. " entities couldn't be built") end
     -- (out of the picture)
-    player.teleport({ s.camera.position.x, a.left_top.y - 20 })
+    player.teleport({ s.camera.position.x, a.left_top.y - 20 }, surface)
     selection, phase = 0, "select"
   elseif phase == "select" then
     if dev("queue_length") > 0 then return end
@@ -134,7 +138,7 @@ script.on_event(defines.events.on_tick, function(e)
     wait_until = e.tick + 120
   elseif phase == "shoot" then
     game.take_screenshot { player = player, position = s.camera.position, zoom = s.camera.zoom, show_gui = true,
-      path = "portal-" .. s.name .. ".png", resolution = { s.resolution.width, s.resolution.height } }
+      path = s.name .. ".png", resolution = { s.resolution.width, s.resolution.height } }
     game.set_wait_for_screenshots_to_finish()
     phase = "close"
     -- (the picture is drawn a few ticks later, with the GUI as it is then)

@@ -1,5 +1,6 @@
 {
-    // Terminal > Run Task... (test tasks also under Run Test Task; Ctrl+Shift+B runs the game).
+    // Terminal > Run Task... (Ctrl+Shift+B runs the game). Related actions share a task
+    // that asks which one to run.
     // Status bar buttons: options.statusbar, for the Tasks extension (actboy168.tasks).
     "version": "2.0.0",
     "options": {
@@ -33,15 +34,15 @@
             "problemMatcher": []
         },
         {
-            "label": "Test: all (unit, game, migration)",
+            "label": "Test",
             "options": {
                 "statusbar": {
-                    "label": "$(beaker) All tests",
-                    "detail": "Unit tests, every game scenario, the save migration"
+                    "label": "$(beaker) Test",
+                    "detail": "Pick a test: all, unit, a game scenario, the migration, lint"
                 }
             },
             "type": "shell",
-            "command": "tests/run_all.sh",
+            "command": "${input:test}",
             "group": {
                 "kind": "test",
                 "isDefault": true
@@ -49,171 +50,85 @@
             "problemMatcher": []
         },
         {
-            "label": "Test: unit",
+            "label": "Screenshots",
             "options": {
                 "statusbar": {
-                    "label": "$(beaker) Unit",
-                    "detail": "Unit tests (no game)"
+                    "label": "$(device-camera) Screenshots",
+                    "detail": "Pick: RailBow's windows, the portal pictures, the recorded scenes"
                 }
             },
             "type": "shell",
-            "command": "tests/unit/run_all.sh",
-            "group": "test",
+            "command": "${input:screenshots}",
             "problemMatcher": []
         },
         {
-            "label": "Test: game scenario",
+            "label": "Release",
             "options": {
                 "statusbar": {
-                    "label": "$(beaker) Scenario",
-                    "detail": "One game scenario: pick it and the extra mods"
+                    "label": "$(rocket) Release",
+                    "detail": "Pick: bump the version, push a portal tag, push a release tag"
                 }
             },
             "type": "shell",
-            "command": "tests/run.sh ${input:scenario} ${input:dlc}",
-            "group": "test",
-            "problemMatcher": []
-        },
-        {
-            "label": "Test: save migration",
-            "options": {
-                "statusbar": {
-                    "label": "$(beaker) Migration",
-                    "detail": "A save as 1.2.5 left it loads with this version"
-                }
-            },
-            "type": "shell",
-            "command": "tests/migrate-save.sh",
-            "group": "test",
-            "problemMatcher": []
-        },
-        {
-            "label": "Look at the GUI (screenshot)",
-            "options": {
-                "statusbar": {
-                    "label": "$(device-camera) Look",
-                    "detail": "Opens RailBow's windows in the game and saves a screenshot (tests/look-output/)"
-                }
-            },
-            "type": "shell",
-            "command": "tests/look.sh look && code tests/look-output/railbow-look.png",
-            "problemMatcher": []
-        },
-        {
-            "label": "Test: lint (type check, locale keys)",
-            "options": {
-                "statusbar": {
-                    "label": "$(checklist) Lint",
-                    "detail": "Type check and locale keys"
-                }
-            },
-            "type": "shell",
-            // LUALS and LUALS_LIBRARY as set, else the language server bundled with the Lua
-            // extension and the newest API stubs FMTK made for a workspace (they hold factorio/)
-            "command": "[ -n \"$LUALS\" ] || export LUALS=\"$(ls -d \"$HOME\"/.vscode/extensions/sumneko.lua-*/server/bin/lua-language-server | sort -V | tail -1)\"; [ -n \"$LUALS_LIBRARY\" ] || export LUALS_LIBRARY=\"$(ls -dt \"$HOME\"/.config/Code/User/workspaceStorage/*/justarandomgeek.factoriomod-debug/sumneko-3rd | head -1)\"; tests/lint/check.sh && python3 tests/lint/locale_keys.py",
-            "group": "test",
-            "problemMatcher": []
-        },
-        {
-            "label": "Test: lint scripts (pytest)",
-            "options": {
-                "statusbar": {
-                    "label": "$(beaker) Pytest",
-                    "detail": "The lint scripts' tests"
-                }
-            },
-            "type": "shell",
-            "command": "uv run --group masks pytest -q tests/lint",
-            "group": "test",
-            "problemMatcher": []
-        },
-        {
-            "label": "Release: bump version",
-            "options": {
-                "statusbar": {
-                    "label": "$(versions) Bump",
-                    "detail": "Set the version X.Y.Z in info.json and the changelog"
-                }
-            },
-            "type": "shell",
-            "command": "uv run fmr bump --version '${input:version}'",
-            "problemMatcher": []
-        },
-        {
-            "label": "Release: push portal tag",
-            "options": {
-                "statusbar": {
-                    "label": "$(cloud-upload) Portal tag",
-                    "detail": "Push the branch and a portal-… tag: syncs the mod portal page"
-                }
-            },
-            "type": "shell",
-            "command": "uv run fmr tag portal '${input:portalName}'",
-            "problemMatcher": []
-        },
-        {
-            "label": "Release: push release tag",
-            "options": {
-                "statusbar": {
-                    "label": "$(rocket) Release tag",
-                    "detail": "Validate, push the branch and a vX.Y.Z tag: publishes the release"
-                }
-            },
-            "type": "shell",
-            "command": "uv run fmr tag release '${input:releaseVersion}'",
+            "command": "${input:release} '${input:releaseValue}'",
             "problemMatcher": []
         }
     ],
     "inputs": [
         {
-            "id": "scenario",
+            "id": "test",
             "type": "pickString",
-            "description": "Game test scenario",
+            "description": "Test",
             "options": [
-                "smoke",
-                "gui",
-                "build",
-                "tracks"
+                { "label": "All: unit, every game scenario (some also with the DLC), the migration", "value": "tests/run_all.sh" },
+                { "label": "Unit (no game)", "value": "tests/unit/run_all.sh" },
+                {
+                    "label": "Lint: type check and locale keys",
+                    // LUALS and LUALS_LIBRARY as set, else the language server bundled with the Lua
+                    // extension and the newest API stubs FMTK made for a workspace (they hold factorio/)
+                    "value": "[ -n \"$LUALS\" ] || export LUALS=\"$(ls -d \"$HOME\"/.vscode/extensions/sumneko.lua-*/server/bin/lua-language-server | sort -V | tail -1)\"; [ -n \"$LUALS_LIBRARY\" ] || export LUALS_LIBRARY=\"$(ls -dt \"$HOME\"/.config/Code/User/workspaceStorage/*/justarandomgeek.factoriomod-debug/sumneko-3rd | head -1)\"; tests/lint/check.sh && python3 tests/lint/locale_keys.py"
+                },
+                { "label": "Lint scripts' tests (pytest)", "value": "uv run --group masks pytest -q tests/lint" },
+                { "label": "Save migration: a save as 1.2.5 left it loads with this version", "value": "tests/migrate-save.sh" },
+                { "label": "Scenario: smoke", "value": "tests/run.sh smoke" },
+                { "label": "Scenario: gui", "value": "tests/run.sh gui" },
+                { "label": "Scenario: build", "value": "tests/run.sh build" },
+                { "label": "Scenario: scene", "value": "tests/run.sh scene" },
+                { "label": "Scenario: tracks (elevated-rails)", "value": "tests/run.sh tracks elevated-rails" },
+                { "label": "Scenario: smoke (space-age, quality, elevated-rails)", "value": "tests/run.sh smoke space-age quality elevated-rails" },
+                { "label": "Scenario: gui (space-age, quality, elevated-rails)", "value": "tests/run.sh gui space-age quality elevated-rails" },
+                { "label": "Scenario: build (space-age, quality, elevated-rails)", "value": "tests/run.sh build space-age quality elevated-rails" },
+                { "label": "Scenario: tracks (space-age, quality, elevated-rails)", "value": "tests/run.sh tracks space-age quality elevated-rails" }
             ],
-            "default": "smoke"
+            "default": "tests/run_all.sh"
         },
         {
-            "id": "dlc",
+            "id": "screenshots",
             "type": "pickString",
-            "description": "Extra mods",
+            "description": "Screenshots",
             "options": [
-                {
-                    "label": "base only",
-                    "value": ""
-                },
-                {
-                    "label": "elevated-rails (tracks needs it)",
-                    "value": "elevated-rails"
-                },
-                {
-                    "label": "space-age, quality, elevated-rails",
-                    "value": "space-age quality elevated-rails"
-                }
+                { "label": "Look at the GUI: RailBow's windows in the game (tests/look-output/)", "value": "tests/look.sh look && code tests/look-output/railbow-look.png" },
+                { "label": "Portal: remake the pictures into mod-portal/images (run the tests first)", "value": "tests/look.sh portal" },
+                { "label": "Portal: pull the recorded scenes (/record-shot) into tests/railbow-test/scenes", "value": "tests/scenes.sh pull" },
+                { "label": "Portal: link the test mod (/freeze-world, /record-shot) into your game's mods (once)", "value": "tests/scenes.sh link" }
             ],
-            "default": ""
+            "default": "tests/look.sh portal"
         },
         {
-            "id": "version",
-            "type": "promptString",
-            "description": "New version X.Y.Z (sets info.json and the changelog's top section)",
-            "placeHolder": "X.Y.Z"
+            "id": "release",
+            "type": "pickString",
+            "description": "Release",
+            "options": [
+                { "label": "Bump version: X.Y.Z in info.json and the changelog", "value": "uv run fmr bump --version" },
+                { "label": "Push portal tag: the branch and a portal-… tag, syncs the mod portal page", "value": "uv run fmr tag portal" },
+                { "label": "Push release tag: validate, push the branch and a vX.Y.Z tag, publishes the release", "value": "uv run fmr tag release" }
+            ]
         },
         {
-            "id": "portalName",
+            "id": "releaseValue",
             "type": "promptString",
-            "description": "Tag portal-… (empty: today's date, -1, -2, ... if taken). Pushes the branch and the tag.",
-            "placeHolder": "YYYY-MM-DD"
-        },
-        {
-            "id": "releaseVersion",
-            "type": "promptString",
-            "description": "Tag v… (empty: info.json's version). Validates, pushes the branch and the tag: publishes the release.",
-            "placeHolder": "X.Y.Z"
+            "description": "Bump: the new version X.Y.Z. Portal tag: its name (empty: today's date, -1, -2, ... if taken). Release tag: the version (empty: info.json's).",
+            "placeHolder": "X.Y.Z or YYYY-MM-DD"
         }
     ]
 }

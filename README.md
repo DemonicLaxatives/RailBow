@@ -25,8 +25,8 @@ mod-portal/       the mod portal page: description, FAQ, summary, images (with
                   their order and portal ids)
 pyproject.toml    pins the release tooling, fmr (factorio-mod-release), and its settings
 .github/          CI, release and portal workflows
-.vscode/          tasks: run the game, the tests, bump the version, push portal and
-                  release tags
+.vscode/          tasks: run the game, Test, Screenshots and Release (each asks
+                  which: a test, the pictures, bump the version, push a tag)
 ```
 
 [CLAUDE.md](CLAUDE.md) holds project rules for AI assistants (and people).
@@ -50,6 +50,7 @@ tests/run.sh <scenario> [mods]   # one game scenario headless (smoke, gui, build
 tests/run_all.sh                 # everything: unit tests, every scenario (some also
                                  # with the DLC), the save migration test
 tests/look.sh                    # not a test: RailBow's windows in the game, as a screenshot
+tests/look.sh portal             # not a test: the portal pictures (see Portal screenshots)
 tests/methods.sh                 # not a test: the modes on the same tracks, drawn side by side
 tests/lint/check.sh              # type check with the Lua language server and the API stubs
 python3 tests/lint/locale_keys.py   # every locale key the code names exists
@@ -81,8 +82,8 @@ it) and holds RailBow's settings: no locale comment may still be `[unreviewed]`.
 3. Commit, then `uv run fmr tag release [X.Y.Z]`: validates, pushes the branch,
    then tags HEAD `vX.Y.Z` and pushes the tag.
 
-The VS Code tasks "Release: bump version" and "Release: push release tag" do
-steps 2 and 3.
+The VS Code task "Release" does steps 2 and 3 (pick "Bump version" or "Push
+release tag").
 
 The release workflow (`.github/workflows/release.yml`) then validates the tag and
 the repository, builds `RailBow_X.Y.Z.zip` (`git archive`, leaving out what
@@ -99,7 +100,7 @@ To try it locally: `uv run fmr package --out dist` and
 `mod-portal/` is the page's one source of truth: `summary.txt`, `description.md`,
 `faq.md`, and `images/` (shown in the order of `images/order.txt`; videos stay
 out of it and are linked in this repository). `uv run fmr tag portal [name]` (or
-the task "Release: push portal tag") pushes a tag `portal-<name>` (default:
+the task "Release", "Push portal tag") pushes a tag `portal-<name>` (default:
 today's date), and `.github/workflows/portal.yml` brings the page in line,
 between releases too: images (their portal ids are committed back to
 `images/mod-portal-ids.json`), then the texts that differ.
@@ -108,6 +109,54 @@ change (any non-empty `FACTORIO_API_KEY` will do).
 
 The repository secret `FACTORIO_API_KEY` needs "ModPortal: Edit Mods" for the
 page and "ModPortal: Upload Mods" for releases: one secret with both.
+
+## Portal screenshots
+
+The pictures are scenes recorded by playing, kept in
+`tests/railbow-test/scenes/`, and remade with the current mod whenever it
+changes. The details (what a scene holds, how it's rebuilt) are in
+docs/DEVELOPMENT.md, Portal pictures.
+
+**Remaking the existing ones** (after a change to the mod):
+
+```sh
+tests/run_all.sh        # first: the game window shouldn't stop on an error
+tests/look.sh portal    # every scene, into mod-portal/images/<name>.png
+```
+
+The game opens windowed and minimised, once for each UI scale and set of mods
+among the scenes, and closes by itself. A scene whose mods aren't in your game's
+mods folder (at the version it was recorded with) is skipped with a message.
+
+**Making a new one:**
+
+1. Once: `tests/scenes.sh link` links the test mod into your game's mods folder.
+   Enable "RailBow test scenarios" there, next to RailBow (and whatever mods the
+   picture needs). It adds the commands below.
+2. In a new world (or a save of one), set up or import the presets, and build
+   the track and whatever else belongs in the picture. How you build doesn't
+   matter, only the result.
+3. `/freeze-world` with the spot in view: the ground around it is kept as it is
+   before RailBow, and RailBow selections are recorded from now on.
+4. Use the RailBow selection tool, as often as you like, with any presets (shift
+   + drag too). Anything built afterwards (a parked train, lamps) is kept too.
+   To start over, `/reset-world` (not Ctrl+Z: an undone selection would still
+   be recorded).
+5. Frame the picture: move the camera, zoom, set the time of day, open RailBow's
+   windows and drag them where you want them. What you see is the picture, at
+   your resolution and UI scale.
+6. `/record-shot <name>` (letters, digits, `-` and `_`) writes the scene and a
+   preview to your game's `script-output/railbow-scenes/`. The same name again
+   replaces it.
+7. `tests/scenes.sh pull` copies the scenes into `tests/railbow-test/scenes/`,
+   then `tests/look.sh portal` makes their pictures. Commit the scene files.
+
+The VS Code task "Screenshots" runs the three `tests/` commands above (pick the
+"Portal: ..." ones).
+
+**Putting them on the portal:** the pictures are already in `mod-portal/images/`
+(a new one also goes in `images/order.txt`): commit, and push a portal tag (see
+above).
 
 ## License
 

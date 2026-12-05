@@ -184,7 +184,7 @@ button puts every preset in a book of such blueprints. While the player holds on
 (or a book, or one from the library), the preset bar's import button adds every
 preset it carries at once instead of opening the import window.
 
-To look at them: `tests/look.sh` (or the VS Code task "Look at the GUI") opens
+To look at them: `tests/look.sh` (or the VS Code task "Screenshots", "Look at the GUI") opens
 them in the game with a few presets, using the `look` scenario of the test mod,
 and saves a screenshot. The game needs a window (screenshots need graphics,
 which the headless test runs don't have): it opens windowed at a fixed UI scale
@@ -215,18 +215,18 @@ commands; RailBow's test hooks come on with it). Then, in a world of your own:
    It refuses a picture past the kept ground; it warns about a selected rail
    that's gone.
 5. `tests/scenes.sh pull` copies the scenes into `tests/railbow-test/scenes`.
-6. `tests/look.sh portal` remakes every scene (`tests/look-output/portal-<name>.png`):
+6. `tests/look.sh portal` remakes every scene (`mod-portal/images/<name>.png`):
    one game per UI scale and set of mods among them (your resolution and UI
    scale, the mods that were on, linked from your game's mods folder; a scene
-   whose mods aren't there is skipped). Copy the ones you like to
-   `mod-portal/images`.
+   whose mods aren't there is skipped).
 
 A scene (`lib/scene.lua`) holds the picture's ground and a margin of 16 tiles
-around it and the selected rails: tiles (a letter per tile, a row per line),
-trees, rocks, cliffs and decoratives from the kept copy, the built entities as
-a blueprint (it keeps their map positions), and the selections (entities, shift,
-the preset's exchange string), presets, windows, camera, resolution, UI scale,
-time of day and mods. The `portal` scenario builds it, replays the selections
+around it and the selected rails: tiles (a letter per tile, a row per line, and
+the tiles under floors, which the game's copy leaves out), trees, rocks, cliffs
+and decoratives from the kept copy, the built entities as a blueprint (it keeps
+their map positions), and the selections (entities, shift, the preset's exchange
+string), presets, windows, camera, resolution, UI scale, time of day, planet and
+mods. The `portal` scenario builds it on that planet, replays the selections
 through RailBow's handler and takes the picture with the game's HUD hidden.
 
 Every element that does something has tags `{group = ..., action = ...}` plus
@@ -290,7 +290,8 @@ python3 tests/lint/locale_keys.py
 uv run --group masks pytest tests/lint  # the lint scripts' tests, the masks up to date
 ```
 
-The VS Code tasks (Terminal > Run Task, or the status bar) run each of these.
+The VS Code task "Test" (Terminal > Run Task, or the status bar) runs each of
+these: pick which.
 
 **Unit tests** (`tests/unit/`) load the modules without game access
 (`pattern.lua`, `presets.lua`, `progress.lua`, `masks/`) in plain Lua and check:
