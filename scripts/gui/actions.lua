@@ -367,6 +367,8 @@ function actions.tile.set(player, element)
     local value = element.elem_value --[[@as string|nil]]
     if value then
         preset.tiles[offset] = value
+        -- (the export string carries the tiles)
+        string_window.refresh(player)
     else
         element.elem_value = common.shown_tile(preset.tiles[offset])
     end
@@ -409,6 +411,7 @@ function actions.tile.click(player, element, event)
         preset.tiles[offset] = nil
         element.elem_value = nil
     end
+    string_window.refresh(player)
 end
 
 -- Settings -----------------------------------------------------------------

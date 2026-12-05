@@ -5,8 +5,8 @@
 --- Undo items are addressed by position from the top of the stack (1 = latest),
 --- and the stack holds at most 100: once full, a new item drops the oldest, so
 --- its size says nothing. The build's item is found by a tag on its first action
---- instead (`railbow_build`), looked for from where it was last seen (items the
---- player adds push it down). To tell a new item from the one that was on top, the
+--- instead (`railbow_build`): where it was last seen, else anywhere (items the
+--- player adds push it down, undoing them lifts it up). To tell a new item from the one that was on top, the
 --- top one gets a `railbow_seen` tag before an action that may start ours.
 local lib = {}
 
@@ -25,8 +25,10 @@ function lib.index(tracking, player)
     local stack = player.undo_redo_stack
     local n = stack.get_undo_item_count()
     if tracking.id then
-        for i = math.min(tracking.at or 1, n), n do
-            if i >= 1 and stack.get_undo_tag(i, 1, OURS) == tracking.id then
+        local at = tracking.at
+        if at and at <= n and stack.get_undo_tag(at, 1, OURS) == tracking.id then return at end
+        for i = 1, n do
+            if stack.get_undo_tag(i, 1, OURS) == tracking.id then
                 tracking.at = i
                 return i
             end

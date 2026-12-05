@@ -304,7 +304,7 @@ The VS Code task "Test" (Terminal > Run Task, or the status bar) runs each of
 these: pick which.
 
 **Unit tests** (`tests/unit/`) load the modules without game access
-(`pattern.lua`, `presets.lua`, `progress.lua`, `masks/`) in plain Lua and check:
+(`pattern.lua`, `presets.lua`, `progress.lua`, `undo.lua`, `masks/`) in plain Lua and check:
 
 - `masks`: every rail type and direction has offsets -10..10, each a band of its
   own on its side, farther out as |d| grows, each direction the previous one
@@ -318,6 +318,9 @@ these: pick which.
 - `progress`: the loading bar's share, the cells estimated mid-way; sharing a
   tick's budget (equal shares, a player's calculations in order, leftovers
   passed on, overspending).
+- `undo`: a calculation's undo item found again on a fake undo stack, pushed
+  down by the player's items, back up when those are undone, and a new one once
+  it's undone itself.
 
 **Game scenarios** (`tests/railbow-test/scenarios/`) run in a throwaway config
 and mod folder (your game isn't touched). Scripts can't click or drag a selection,

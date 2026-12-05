@@ -4,16 +4,9 @@ What's left to do. Done work isn't listed: the git history has it.
 
 ## Release tooling (set up, not yet used)
 
-1. Review the locale comments (`locale/en/RailBow.cfg`) and remove their
-   `[unreviewed]` markers: a release stops while any are left.
-2. First release with the new workflow: `uv run fmr bump --version X.Y.Z`, commit,
+1. First release with the new workflow: `uv run fmr bump --version X.Y.Z`, commit,
    `uv run fmr tag release` (see README.md, Releasing). The changelog's top
    section already holds the Naked Rails support and the signals-only crash fix.
-
-## Features and work to be done
-
-- screenshots: the portal pictures are made (`tests/look.sh portal`); commit
-  them with the release
 
 ## Later
 
