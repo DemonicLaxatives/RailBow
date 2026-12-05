@@ -1,51 +1,44 @@
 [
     {
-        "name_in_repo": "rainbow-straight.png",
-        "sha1": "a324cc35ea19c66e88d830ce1f07dd657485cff1",
-        "id_on_mod_portal": "f42a347b4fefa900a325698b34ef94adaeabb65a",
-        "url": "https://assets-mod.factorio.com/assets/f42a347b4fefa900a325698b34ef94adaeabb65a.png",
-        "thumbnail": "https://assets-mod.factorio.com/assets/f42a347b4fefa900a325698b34ef94adaeabb65a.thumb.png"
+        "name_in_repo": "basics.png",
+        "sha1": "9686237be602923827bc2d6a14b43bcbbe725ccf",
+        "id_on_mod_portal": "9686237be602923827bc2d6a14b43bcbbe725ccf",
+        "url": "https://assets-mod.factorio.com/assets/9686237be602923827bc2d6a14b43bcbbe725ccf.png",
+        "thumbnail": "https://assets-mod.factorio.com/assets/9686237be602923827bc2d6a14b43bcbbe725ccf.thumb.png"
     },
     {
-        "name_in_repo": "rainbow-curve.png",
-        "sha1": "021c7d106b8450806875d37fd1cbf524ff34da26",
-        "id_on_mod_portal": "17d167fe2472967deb29cecb05fb206cbe338249",
-        "url": "https://assets-mod.factorio.com/assets/17d167fe2472967deb29cecb05fb206cbe338249.png",
-        "thumbnail": "https://assets-mod.factorio.com/assets/17d167fe2472967deb29cecb05fb206cbe338249.thumb.png"
+        "name_in_repo": "crossing-normal.png",
+        "sha1": "1d1eba5e95bca75ce41171c83f84ab29a5c5eb68",
+        "id_on_mod_portal": "1d1eba5e95bca75ce41171c83f84ab29a5c5eb68",
+        "url": "https://assets-mod.factorio.com/assets/1d1eba5e95bca75ce41171c83f84ab29a5c5eb68.png",
+        "thumbnail": "https://assets-mod.factorio.com/assets/1d1eba5e95bca75ce41171c83f84ab29a5c5eb68.thumb.png"
     },
     {
-        "name_in_repo": "flag-crossing.png",
-        "sha1": "3ccb4beb97c3b30e0ae151d1465725b8b9738629",
-        "id_on_mod_portal": "d1a85de20c98c7d725523e1b06e2db7e06feb17d",
-        "url": "https://assets-mod.factorio.com/assets/d1a85de20c98c7d725523e1b06e2db7e06feb17d.png",
-        "thumbnail": "https://assets-mod.factorio.com/assets/d1a85de20c98c7d725523e1b06e2db7e06feb17d.thumb.png"
+        "name_in_repo": "crossing-left.png",
+        "sha1": "ce31c5df171f62df0386096e9324c5ed5f53cb4f",
+        "id_on_mod_portal": "ce31c5df171f62df0386096e9324c5ed5f53cb4f",
+        "url": "https://assets-mod.factorio.com/assets/ce31c5df171f62df0386096e9324c5ed5f53cb4f.png",
+        "thumbnail": "https://assets-mod.factorio.com/assets/ce31c5df171f62df0386096e9324c5ed5f53cb4f.thumb.png"
     },
     {
-        "name_in_repo": "red-white-crossing.png",
-        "sha1": "a15aafc4b77dc46f03f75e5fce2f4d967d5e2de8",
-        "id_on_mod_portal": "a1c4e38249db27d40a2cf1de192442c442b0b4cb",
-        "url": "https://assets-mod.factorio.com/assets/a1c4e38249db27d40a2cf1de192442c442b0b4cb.png",
-        "thumbnail": "https://assets-mod.factorio.com/assets/a1c4e38249db27d40a2cf1de192442c442b0b4cb.thumb.png"
+        "name_in_repo": "filters.png",
+        "sha1": "db327530cad54471e61b2afbb66fead2e7a96241",
+        "id_on_mod_portal": "db327530cad54471e61b2afbb66fead2e7a96241",
+        "url": "https://assets-mod.factorio.com/assets/db327530cad54471e61b2afbb66fead2e7a96241.png",
+        "thumbnail": "https://assets-mod.factorio.com/assets/db327530cad54471e61b2afbb66fead2e7a96241.thumb.png"
     },
     {
-        "name_in_repo": "stone-paths.png",
-        "sha1": "a1fd8c731d02f677a19a994fd0b87702c930a911",
-        "id_on_mod_portal": "8ae68ab23a420f158c70abf5f2aba49298a70f1c",
-        "url": "https://assets-mod.factorio.com/assets/8ae68ab23a420f158c70abf5f2aba49298a70f1c.png",
-        "thumbnail": "https://assets-mod.factorio.com/assets/8ae68ab23a420f158c70abf5f2aba49298a70f1c.thumb.png"
+        "name_in_repo": "null-tile.png",
+        "sha1": "7a4c03cd9e76e1509efeb869b4b66af1d3d620d2",
+        "id_on_mod_portal": "7a4c03cd9e76e1509efeb869b4b66af1d3d620d2",
+        "url": "https://assets-mod.factorio.com/assets/7a4c03cd9e76e1509efeb869b4b66af1d3d620d2.png",
+        "thumbnail": "https://assets-mod.factorio.com/assets/7a4c03cd9e76e1509efeb869b4b66af1d3d620d2.thumb.png"
     },
     {
-        "name_in_repo": "figure-eight.png",
-        "sha1": "fc2670ec8b022c4e6bd9cfcc56acc22b28c3bbe4",
-        "id_on_mod_portal": "92362667bf9c547445a102f4bd03a7d700544be9",
-        "url": "https://assets-mod.factorio.com/assets/92362667bf9c547445a102f4bd03a7d700544be9.png",
-        "thumbnail": "https://assets-mod.factorio.com/assets/92362667bf9c547445a102f4bd03a7d700544be9.thumb.png"
-    },
-    {
-        "name_in_repo": "interchange.png",
-        "sha1": "59e3f19faf789a90067bad8a738b25408254a603",
-        "id_on_mod_portal": "3ed5e82164903dcd20a80a7bf0b554acbf5157f9",
-        "url": "https://assets-mod.factorio.com/assets/3ed5e82164903dcd20a80a7bf0b554acbf5157f9.png",
-        "thumbnail": "https://assets-mod.factorio.com/assets/3ed5e82164903dcd20a80a7bf0b554acbf5157f9.thumb.png"
+        "name_in_repo": "elevated.png",
+        "sha1": "8cda02a720bade6b70560d9a4743ddf3de28b42d",
+        "id_on_mod_portal": "8cda02a720bade6b70560d9a4743ddf3de28b42d",
+        "url": "https://assets-mod.factorio.com/assets/8cda02a720bade6b70560d9a4743ddf3de28b42d.png",
+        "thumbnail": "https://assets-mod.factorio.com/assets/8cda02a720bade6b70560d9a4743ddf3de28b42d.thumb.png"
     }
 ]
