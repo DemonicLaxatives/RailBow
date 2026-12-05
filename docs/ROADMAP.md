@@ -17,13 +17,5 @@ What's left to do. Done work isn't listed: the git history has it.
 
 ## Later
 
-- The mod itself: whatever comes out of the work on it. Seen while adding the
-  tests, left as they were:
-  - `tooltips.railbow-switch` and `captions.railbow-switch` aren't used.
-  - Since the work budget: the old per tick settings' names and descriptions
-    (`railbow-rail-calculations-per-tick`, `railbow-tile-calculations-per-tick`)
-    and `railbow-status.waiting` aren't used.
-  - Since the settings window: the old "Cover tiles" setting's description
-    (`settings-description.railbow-cover-tiles`) isn't used.
 - The portal page: screenshots of the current GUI (the configuration window,
   the preset manager), for the guide in `mod-portal/description.md`.
